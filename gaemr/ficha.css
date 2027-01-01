@@ -1,0 +1,16 @@
+:root{--ink:#0E0E0C;--cream:#F2E8CF;--gold:#E8B53A;--cyan:#00f3ff;--orange:#FF7A1A}
+*{box-sizing:border-box}html,body{margin:0;background:var(--ink);color:var(--cream);font:17px/1.55 "Libre Caslon Text","EB Garamond",Georgia,serif}
+a{color:var(--gold)}main{max-width:720px;margin:0 auto;padding:18px 20px 60px}
+.top{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid #E8B53A55;font:13px ui-monospace,Menlo,monospace}
+.mark{display:flex;align-items:center;gap:4px;text-decoration:none;color:var(--cream)}.sq{width:10px;height:10px;display:inline-block}.y{background:#E8B53A}.b{background:#3a7bd5}.g{background:#2fd18a}
+.addr{opacity:.75;flex:1}.mono,.kick,.small code{font-family:ui-monospace,Menlo,monospace}.kick{color:var(--gold);font-size:14px;margin:18px 0 4px}
+h1{font-weight:600;font-size:clamp(38px,10vw,64px);margin:0 0 8px;letter-spacing:.02em}h2{font-weight:600;color:var(--gold);font-size:22px;margin:34px 0 8px;border-top:1px solid #E8B53A44;padding-top:18px}
+.lede{font-size:18px;opacity:.95}.small{font-size:14px;opacity:.8}.back{font:13px ui-monospace,Menlo,monospace;margin:6px 0}
+.screen{position:relative;margin:18px 0 10px;border:1px solid #E8B53A88;aspect-ratio:1/1;overflow:hidden;background:#000}.screen img{width:100%;height:100%;display:block;object-fit:cover}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.btn{display:inline-block;padding:12px 26px;border-radius:40px;font:600 17px Georgia,serif;text-decoration:none;border:1.5px solid var(--gold);color:var(--gold)}
+.btn.play{background:var(--gold);color:var(--ink)}.btn.clone{background:var(--orange);border-color:var(--orange);color:var(--ink)}
+ul{padding-left:20px}li{margin:6px 0}.rec{font:12px/1.7 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;background:#ffffff08;border:1px solid #E8B53A44;padding:12px 14px}
+.rec b{color:var(--gold);font-weight:600}.files{font:13px ui-monospace,Menlo,monospace}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin-top:18px}.card{border:1px solid #E8B53A66;text-decoration:none;color:var(--cream)}
+.card img{width:100%;aspect-ratio:1/1;display:block}.card div{padding:10px 12px;font-size:15px}.card b{color:var(--gold)}
+footer{margin-top:40px;font:12px ui-monospace,Menlo,monospace;opacity:.6}
