@@ -1,6 +1,6 @@
 // writes game.json: the oraegn.game/0 manifest with SHA-256 of every file it names · node tools/manifest.js
 const fs=require("fs"),path=require("path"),crypto=require("crypto"),root=path.join(__dirname,"..");
-const files=["game.js","index.html","paegr.js","tests/test.js","sat/index.json","sat/antigua.jpg","sat/atitlan.jpg","sat/zacapa.jpg","sat/quirigua.jpg","sat/livingston.jpg","terreno3d.js"];
+const files=["game.js","index.html","paegr.js","tests/test.js","sat/index.json","sat/antigua.jpg","sat/atitlan.jpg","sat/zacapa.jpg","sat/quirigua.jpg","sat/livingston.jpg","terreno3d.js","tests/golden.json",...["antigua","atitlan","zacapa","quirigua","livingston"].map(p=>"sat/"+p+"-z.png"),"tools/manifest.js"];
 const h=(f)=>crypto.createHash("sha256").update(fs.readFileSync(path.join(root,f))).digest("hex");
 const G=require("../game.js");
 const m={format:"oraegn.game/0",id:"duo",name:"DÚO🛸",version:G.version,license:"MIT",author:"Yæl Méndez · L:// Instituto Luterano Latinoamericano",
