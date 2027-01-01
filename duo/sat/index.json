@@ -1,0 +1,72 @@
+{
+ "antigua": {
+  "id": "antigua",
+  "lon": -90.734,
+  "lat": 14.557,
+  "half_deg": 0.05,
+  "pixel_m": 21.0,
+  "scene": "S2A_15PYS_20261027_0_L2A",
+  "datetime": "2026-10-27T16:39:35.732000Z",
+  "cloud": 0.92,
+  "z_min_m": 1458,
+  "z_max_m": 2625,
+  "source_pixel_m": 10,
+  "attribution": "Contains modified Copernicus Sentinel data 2026 · Copernicus DEM GLO-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA"
+ },
+ "atitlan": {
+  "id": "atitlan",
+  "lon": -91.19,
+  "lat": 14.69,
+  "half_deg": 0.11,
+  "pixel_m": 46.3,
+  "scene": "S2C_15PXS_20261224_0_L2A",
+  "datetime": "2026-12-24T16:39:33.247000Z",
+  "cloud": 0.48,
+  "z_min_m": 881,
+  "z_max_m": 3526,
+  "source_pixel_m": 10,
+  "attribution": "Contains modified Copernicus Sentinel data 2026 · Copernicus DEM GLO-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA"
+ },
+ "livingston": {
+  "id": "livingston",
+  "lon": -88.75,
+  "lat": 15.83,
+  "half_deg": 0.06,
+  "pixel_m": 25.1,
+  "scene": "S2C_16PCC_20261214_0_L2A",
+  "datetime": "2026-12-14T16:39:06.170000Z",
+  "cloud": 0.28,
+  "z_min_m": 0,
+  "z_max_m": 300,
+  "source_pixel_m": 10,
+  "attribution": "Contains modified Copernicus Sentinel data 2026 · Copernicus DEM GLO-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA"
+ },
+ "quirigua": {
+  "id": "quirigua",
+  "lon": -89.04,
+  "lat": 15.27,
+  "half_deg": 0.05,
+  "pixel_m": 21.0,
+  "scene": "S2C_16PBB_20261214_0_L2A",
+  "datetime": "2026-12-14T16:39:24.105000Z",
+  "cloud": 5.43,
+  "z_min_m": 0,
+  "z_max_m": 200,
+  "source_pixel_m": 10,
+  "attribution": "Contains modified Copernicus Sentinel data 2026 · Copernicus DEM GLO-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA"
+ },
+ "zacapa": {
+  "id": "zacapa",
+  "lon": -89.53,
+  "lat": 14.97,
+  "half_deg": 0.07,
+  "pixel_m": 29.4,
+  "scene": "S2B_15PZS_20261129_0_L2A",
+  "datetime": "2026-11-29T16:39:29.174000Z",
+  "cloud": 2.24,
+  "z_min_m": 152,
+  "z_max_m": 1052,
+  "source_pixel_m": 10,
+  "attribution": "Contains modified Copernicus Sentinel data 2026 · Copernicus DEM GLO-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA"
+ }
+}
