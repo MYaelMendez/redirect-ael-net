@@ -19,6 +19,15 @@ ok("nothing to hit near the animals or in the time jump",(()=>{const g=M.createG
 ok("skilled pilot → harder (level > 1.0)",A.g.state.level>1.0,"level="+A.g.state.level.toFixed(2));
 ok("struggling pilot → easier (level < 1.0) and below the skilled one",C.g.state.level<1.0&&C.g.state.level<A.g.state.level,"level="+C.g.state.level.toFixed(2));
 ok("level always within 0.5–2.0",[A,C].every(x=>x.ev.filter(e=>e.level!=null).every(e=>e.level>=0.5&&e.level<=2)));
+// four coordinates: æ is time, and the 🛸 speaks braille
+ok("æ only moves toward today (monotonic, ends at 0)",(()=>{let p=-Infinity;for(let y=0;y<=M.L;y+=50){const a=M.ae(y);if(a<p)return false;p=a}return M.ae(M.STOPS.at(-1).y||M.L)===0||M.ae(M.L)===0})());
+ok("jade veins sit inside the north-of-fault jadeitite ages (−98 to −80 Ma)",A.ev.filter(e=>e.type==="jade").every(e=>e.ae>=-98e6&&e.ae<=-80e6),JSON.stringify(A.ev.filter(e=>e.type==="jade").map(e=>e.ae)));
+ok("Estanzuela landing is late Pleistocene (−126,000 to −11,700)",A.ev.filter(e=>e.type==="landed").every(e=>e.ae>=-126000&&e.ae<=-11700));
+ok("arrival at the museum is æ 0 (today)",A.ev.find(e=>e.type==="arrive").ae===0);
+const B=require("../braille.js");
+ok("braille: zacapa → ⠵⠁⠉⠁⠏⠁",B.unicode("Zacapa")==="⠵⠁⠉⠁⠏⠁");
+ok("braille: jade → ⠚⠁⠙⠑ and ñ á é í ó ú",B.unicode("jade")==="⠚⠁⠙⠑"&&B.unicode("ñáéíóú")==="⠻⠷⠮⠌⠬⠾");
+ok("braille: numbers use ⠼ and minus ⠤ (−95 → ⠤⠼⠊⠑)",B.unicode("−95")==="⠤⠼⠊⠑"&&B.unicode("30.000")==="⠼⠉⠚⠄⠚⠚⠚");
 const snap=JSON.stringify(A.g.snapshot());ok("replay is identical",snap===JSON.stringify(fly({},g=>M.autopilot(g)).g.snapshot()));
 const gf=path.join(__dirname,"golden.json"),h=crypto.createHash("sha256").update(snap).digest("hex");
 if(process.argv.includes("--write-golden"))fs.writeFileSync(gf,JSON.stringify({seed:1974,hash:h,snap:JSON.parse(snap)},null,2)+"\n");
