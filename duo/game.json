@@ -111,8 +111,14 @@
   "not_proven": "drawing, sound, phone feel; receipts are integrity, not signatures",
   "files": {
     "game.js": "641bf0acb4409aa02b853df856a27f4942e2502c25438e7c0d145fc6020a9d25",
-    "index.html": "5d4658eeff4c08072dfe25a4e77209dedb655563f3381cc1ff8a3a78ac06efba",
+    "index.html": "0104f029a5823a914ff510b43efdef150ff15c8d0d2fb2fba34436710ca23c93",
     "paegr.js": "173d5cb6e620f1408a6bfb149e4420e8b76a5616691e6b9a1ef7df4ffa92b18b",
-    "tests/test.js": "7dcdff871a0c72b6b4a3bbefb8e28c33c93898cb32b6204b11b72d3ccb27a898"
+    "tests/test.js": "7dcdff871a0c72b6b4a3bbefb8e28c33c93898cb32b6204b11b72d3ccb27a898",
+    "sat/index.json": "3c8cb8832f1cf17243b5f8cc33999a987e2996db2cd9eb55f95fea36398b813a",
+    "sat/antigua.jpg": "76a6bfb6080d813a9e9de8e3938001da90e7da8562cbb9aebb119f9caaa2b8aa",
+    "sat/atitlan.jpg": "f540d6a5cb39e425e25869ae237adbb48ba964aae1b1b40e13a6122e6bb4706d",
+    "sat/zacapa.jpg": "2ef62250b41235eb112da769471a50ea29b3e965ab20315cf00a92144be0edf4",
+    "sat/quirigua.jpg": "9abc8d6dd62b2772b144be4ac75eff004703f1f7c51b7cfe2db42b4cfe15a6b0",
+    "sat/livingston.jpg": "35b3e3a94c0af7283358442382e19bd88ac60e40c47835aa08513dad724e9fd6"
   }
 }
