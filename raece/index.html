@@ -46,6 +46,7 @@ ul.r{list-style:none;padding:0;margin:0;font:12px/1.6 ui-monospace,Menlo,monospa
 </div>
 <script src="paegr.js"></script>
 <script src="game.js"></script>
+<script src="../passport.js"></script>
 <script>
 "use strict";
 const Q = new URLSearchParams(location.search);
@@ -214,6 +215,7 @@ async function end(e) {
   document.getElementById("head").textContent = pager.ae;
   document.getElementById("ver").href = pager.link(lastR);
   document.getElementById("end").hidden = false;
+  if (window.PASSPORT) PASSPORT.stamp("raece", { result: { clean: e.clean, met: e.met, pits: e.pits }, level: e.level, receipts: rs.length, head: pager.ae }).then((s) => (window.__r.stamp = s)).catch(() => {});
   window.__r.result = { clean: e.clean, met: e.met, pits: e.pits, level: e.level, receipts: rs.length, head: pager.ae, link: pager.link(lastR) };
 }
 
