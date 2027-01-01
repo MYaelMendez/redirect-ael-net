@@ -52,6 +52,7 @@ ul.r{list-style:none;padding:0;margin:0;font:12px/1.6 ui-monospace,Menlo,monospa
 <script src="game.js"></script>
 <script src="../passport.js"></script>
 <script src="../guia.js"></script>
+<script src="../clone.js"></script>
 <script>
 "use strict";
 const Q = new URLSearchParams(location.search);
@@ -236,6 +237,7 @@ function start() {
 }
 document.getElementById("go").onclick = start;
 document.getElementById("again").onclick = () => location.reload();
+if (window.CLONE) { const st = document.getElementById("start"), cb = CLONE.button(st, "raece"); st.insertBefore(cb, document.getElementById("home")); CLONE.button(document.getElementById("again").parentNode, "raece"); }
 addEventListener("keydown", (e) => { keys[e.key] = true; if (e.key === " " || e.key.startsWith("Arrow")) e.preventDefault(); if (e.key === "Enter" && !running && !g) start(); });
 addEventListener("keyup", (e) => { keys[e.key] = false; });
 const press = (id, k) => { const b = document.getElementById(id);
