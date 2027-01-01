@@ -27,6 +27,9 @@ canvas{display:block;width:100vw;height:100dvh}
 .pad button{width:64px;height:64px;border-radius:50%;border:1.5px solid #F2E8CF88;background:#0E0E0C99;color:#F2E8CF;font:600 22px Georgia,serif}
 .pad #hold{width:88px;height:88px;border-color:#E8B53A;color:#E8B53A;font:700 26px ui-monospace,Menlo,monospace}
 .pad #hold.on{background:#E8B53A;color:#0E0E0C}
+html[data-gsq][data-gsq] .paegr{top:calc(var(--gsq) + 6px)!important;bottom:auto!important}html,body{background:#0E0E0C}
+.pad{height:150px;left:12px;right:12px;display:block}.pad .gmr button.hand{width:auto;height:auto;border-radius:10px;font:600 12px ui-monospace,Menlo,monospace;color:#E8B53A;background:none;border:1px solid rgba(232,181,58,.6);padding:2px 7px}.pad .gmr button.tilt{width:auto;height:auto;border-radius:12px;font:16px system-ui;color:#E8B53A;border-color:rgba(232,181,58,.6);background:none}.pad .gmr button.tilt.on{background:#00f3ff;color:#0E0E0C}.pad .gmr .z{background:rgba(14,14,12,.94)}.pad .gmr #hold{width:min(96px,58%);height:auto}html:not([data-gaemr=remote]) .paegr{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 164px)!important}.pad[hidden]{display:none}html[data-gaemr=remote] .pad{display:none!important}
+
 .paegr{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 104px)!important}
 ul.r{list-style:none;padding:0;margin:0;font:12px/1.6 ui-monospace,Menlo,monospace;text-align:left;max-height:34vh;overflow:auto}
 [hidden]{display:none!important}
@@ -46,6 +49,7 @@ ul.r{list-style:none;padding:0;margin:0;font:12px/1.6 ui-monospace,Menlo,monospa
   <h1 id="e1"></h1><p id="e2"></p><ul class="r" id="rl"></ul><small id="head"></small>
   <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><a class="btn ghost" id="ver" target="_blank" rel="noopener"></a><button class="btn" id="again"></button><a class="btn ghost" href="https://xn--l-3fa.net/">🛩️ ORÆGN</a></div>
 </div>
+<script src="../gaemr.js"></script>
 <script src="paegr.js"></script>
 <script src="game.js"></script>
 <script src="../passport.js"></script>
@@ -245,6 +249,18 @@ const press = (id, k) => { const b = document.getElementById(id);
   b.addEventListener("pointerdown", (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); k === "hold" ? (input.hold = true) : (keys[k] = true); });
   for (const ev of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(ev, () => { k === "hold" ? (input.hold = false) : (keys[k] = false); }); };
 press("L", "L"); press("R", "R"); press("hold", "hold");
+// GÆMR two-thumb pad: left thumb steers (or 🛞 tilt), right thumb holds v|; æ TV can drive it too
+if (window.GAEMR) { const setIn = (st, h) => { input.steer = st; input.hold = h; };
+  GAEMR.pad(document.getElementById("pad"), { onInput: setIn, labels: { v: "v| aterriza · firma" } });
+  GAEMR.listen({ id: "zacapa", set: setIn, onRemote: () => gmrFit() });
+  // the screen ends above the thumbs, so the car, saucer or boat is never under a finger
+  function gmrFit() { const pe = document.getElementById("pad"), H = document.documentElement, on = pe && !pe.hidden && H.dataset.gaemr !== "remote";
+    size(); const room = on ? innerHeight - 176 : innerHeight, sq = Math.max(200, Math.min(innerWidth, room));
+    VW = VH = sq; cv.width = sq * DPR; cv.height = sq * DPR; cv.style.width = cv.style.height = sq + "px"; cv.style.margin = "0 auto"; if (window.ZACAPA) S = VW / ZACAPA.W; 
+    const strip = room - sq; H.style.setProperty("--gsq", sq + "px"); if (on && strip >= 84) H.dataset.gsq = "1"; else delete H.dataset.gsq; }
+  gmrFit();
+  new MutationObserver(gmrFit).observe(document.getElementById("pad"), { attributes: true, attributeFilter: ["hidden"] });
+  addEventListener("resize", () => setTimeout(gmrFit, 0)); }
 // drag anywhere above the pad to steer toward the finger
 cv.addEventListener("pointermove", (e) => { if (!running || !e.buttons || !g) return; const d = e.clientX / S - g.state.x; input.steer = Math.abs(d) < 1 ? 0 : Math.sign(d) * Math.min(1, Math.abs(d) / 8); });
 cv.addEventListener("pointerup", () => { input.steer = 0; });
