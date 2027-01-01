@@ -41,6 +41,7 @@ ul.r{list-style:none;padding:0;margin:0;font:12px/1.6 ui-monospace,Menlo,monospa
   <p id="s1"></p><p id="s2"><i></i></p>
   <button class="btn" id="go"></button>
   <button class="btn ghost" id="satb" type="button"></button>
+  <button class="btn ghost" id="snd" type="button"></button>
   <a class="btn ghost" id="home" href="https://xn--l-3fa.net/">🛩️ ORÆGN</a>
   <small>ORÆGN · æ:///duo · #opensourceware</small>
 </div>
@@ -53,6 +54,8 @@ ul.r{list-style:none;padding:0;margin:0;font:12px/1.6 ui-monospace,Menlo,monospa
 <script src="game.js"></script>
 <script src="../passport.js"></script>
 <script src="../guia.js"></script>
+<script src="../juice.js"></script>
+<script src="terreno3d.js"></script>
 <script>
 "use strict";
 const Q = new URLSearchParams(location.search);
@@ -63,14 +66,14 @@ const T = EN ? {
   gate: (es) => `${es} → ?\nfly into the English word, slow, hold v|`, right: (u, es, en) => `${u}\nv| ${es} = ${en} ✓`, wrong: (es, said, en) => `${es} ≠ ${said}\nit was ${en}`,
   missed: (es, en) => `No signature · ${es} = ${en}`, link: "Link stretched · stay near Asimov", place: (p) => `${p.name}\n${p.en}`,
   e1: (r, n) => `${r} of ${n} words signed right`, e2: (t, w, m, b, l) => `${t} s · wrong ${w} · missed ${m} · link ${b ? "✗ " + b : "✓"} · level ${l}`,
-  ver: "Verify last receipt", again: "Fly again", start: "ORÆGN · DÚO🛸\nAntigua → Livingston", level: "level", okL: "right", goal: "goal 80%", agent: "agent · braille", you: "you · English", satOn: "🛰️ Satellite view", satOff: "✏️ Line view", satLesson: (m) => `🛰️ Sentinel-2 · ${m.datetime.slice(0, 10)} · clouds ${m.cloud}%\neach pixel is 10 m · relief ${m.z_min_m}–${m.z_max_m} m (Copernicus 30 m)`
+  ver: "Verify last receipt", again: "Fly again", start: "ORÆGN · DÚO🛸\nAntigua → Livingston", level: "level", okL: "right", goal: "goal 80%", agent: "agent · braille", you: "you · English", satOn: "🛰️ Satellite view", satOff: "✏️ Line view", sndOn: "🔊 Sound on", sndOff: "🔇 Sound off", satLesson: (m) => `🛰️ Sentinel-2 · ${m.datetime.slice(0, 10)} · clouds ${m.cloud}%\neach pixel is 10 m · relief ${m.z_min_m}–${m.z_max_m} m (Copernicus 30 m)`
 } : {
   s1: "Dos platillos unidos por .llm cruzan Guatemala, de Antigua al Caribe. wætz pilotea el tuyo y te enseña inglés y computación. Asimov pilotea el del agente y habla braille: los bytes que escriben los agentes, a la vista.",
   s2: "Aparece una palabra en español. Entra por la puerta en inglés que significa lo mismo, frena y mantén v| para firmar. No te alejes de Asimov.", go: "Volar juntos",
   gate: (es) => `${es} → ?\nentra por la palabra en inglés, frena, mantén v|`, right: (u, es, en) => `${u}\nv| ${es} = ${en} ✓`, wrong: (es, said, en) => `${es} ≠ ${said}\nera ${en}`,
   missed: (es, en) => `Sin firma · ${es} = ${en}`, link: "Enlace estirado · no te alejes de Asimov", place: (p) => `${p.name}\n${p.es}`,
   e1: (r, n) => `${r} de ${n} palabras firmadas bien`, e2: (t, w, m, b, l) => `${t} s · errores ${w} · sin firma ${m} · enlace ${b ? "✗ " + b : "✓"} · nivel ${l}`,
-  ver: "Verificar último recibo", again: "Volar otra vez", start: "ORÆGN · DÚO🛸\nAntigua → Livingston", level: "nivel", okL: "bien", goal: "meta 80%", agent: "agente · braille", you: "tú · inglés", satOn: "🛰️ Vista satélite", satOff: "✏️ Vista de línea", satLesson: (m) => `🛰️ Sentinel-2 · ${m.datetime.slice(0, 10)} · nubes ${m.cloud}%\ncada píxel mide 10 m · relieve ${m.z_min_m}–${m.z_max_m} m (Copernicus 30 m)`
+  ver: "Verificar último recibo", again: "Volar otra vez", start: "ORÆGN · DÚO🛸\nAntigua → Livingston", level: "nivel", okL: "bien", goal: "meta 80%", agent: "agente · braille", you: "tú · inglés", satOn: "🛰️ Vista satélite", satOff: "✏️ Vista de línea", sndOn: "🔊 Sonido: sí", sndOff: "🔇 Sonido: no", satLesson: (m) => `🛰️ Sentinel-2 · ${m.datetime.slice(0, 10)} · nubes ${m.cloud}%\ncada píxel mide 10 m · relieve ${m.z_min_m}–${m.z_max_m} m (Copernicus 30 m)`
 };
 document.documentElement.lang = EN ? "en" : "es";
 for (const k of ["s1", "go", "ver", "again"]) document.getElementById(k).textContent = T[k];
@@ -83,7 +86,7 @@ let DPR = 1, VW = 0, VH = 0;
 function size() { DPR = Math.min(2, devicePixelRatio || 1); VW = innerWidth; VH = innerHeight; cv.width = VW * DPR; cv.height = VH * DPR; }
 addEventListener("resize", size); size();
 
-const pager = PAEGR.create({ space: "duo", genesis: "DÚO🛸 · GENESIS · HUMAN://ROOT · Antigua Guatemala", beep: !Q.has("mute") });
+const pager = PAEGR.create({ space: "duo", genesis: "DÚO🛸 · GENESIS · HUMAN://ROOT · Antigua Guatemala", beep: !Q.has("mute") && !window.JUICE });
 let g = null, last = 0, input = { steer: 0, hold: false }, keys = {}, auto = Q.get("auto") === "1", running = false, flash = null;
 const tease = Q.get("tease") || null, D = DUO;
 const K = () => VW / 1900, SHIPY = () => VH * 0.74;
@@ -96,9 +99,31 @@ const placeAt = (y) => D.PLACES[Math.max(0, Math.min(4, Math.floor((y / D.GAP - 
 let SAT = Q.get("sat") === "1" || (Q.get("sat") !== "0" && (() => { try { return localStorage.getItem("oraegn.sat") === "1"; } catch (e) { return false; } })());
 const satImg = {}, satZ = {}, satMeta = {};
 fetch("sat/index.json").then((r) => r.json()).then((idx) => { for (const id in idx) { satMeta[id] = idx[id];
-  const im = new Image(); im.src = "sat/" + id + ".jpg"; satImg[id] = im;
-  const zi = new Image(); zi.onload = () => { try { const c = document.createElement("canvas"); c.width = zi.width; c.height = zi.height; const x = c.getContext("2d"); x.drawImage(zi, 0, 0); satZ[id] = { d: x.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height }; } catch (e) {} }; zi.src = "sat/" + id + "-z.png"; } }).catch(() => {});
+  const im = new Image(); satImg[id] = im; const add3 = () => { if (T3 && im.naturalWidth && satZ[id] && !T3.ready(id)) T3.add(id, im, satZ[id], idx[id].z_max_m); }; im.onload = add3; im.src = "sat/" + id + ".jpg";
+  const zi = new Image(); zi.onload = () => { try { const c = document.createElement("canvas"); c.width = zi.width; c.height = zi.height; const x = c.getContext("2d"); x.drawImage(zi, 0, 0); satZ[id] = { d: x.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height }; add3(); } catch (e) {} }; zi.src = "sat/" + id + "-z.png"; } }).catch(() => {});
 const placeSpan = (id) => { const i = D.PLACES.findIndex((p) => p.id === id); return [D.GAP * (2 * i + 0.5), D.GAP * (2 * i + 2.5)]; };
+// 🏔️ 3D relief (terreno3d.js): in satellite view the valleys rise from the DEM behind a chase camera. ?v3d=0 keeps the flat picture.
+var T3 = window.TERRENO3D ? TERRENO3D.create({ places: D.PLACES, span: (id) => { const i = D.PLACES.findIndex((p) => p.id === id), a = D.GAP * (2 * i + 0.5), b = D.GAP * (2 * i + 2.5); return [i ? a : -1e9, i === D.PLACES.length - 1 ? 1e9 : b]; } }) : null;
+const V3 = () => SAT && T3 && Q.get("v3d") !== "0" && T3.ready(placeAt(g.state.y).id);
+let camX = 0;
+function drawWorld3D(t, dt) {
+  const s = g.state; camX += (s.x * 0.8 - camX) * Math.min(1, dt * 4); T3.setCamera(s, VW, VH, camX); T3.draw(cx, VW > 700 ? 0.4 : 0.5);
+  const P = (x, y, h) => T3.proj(x, y, h), H0 = T3.SHIP_H - 130, poly = (fx, col, a, dash) => { line(dash ? 1.2 : 2, col, a); if (dash) cx.setLineDash(dash); cx.beginPath(); let st = false;
+    for (let wy = s.y - T3.BACK + 120; wy < s.y + 8000; wy += 160) { const p = P(fx(wy), wy, H0); if (!p) continue; st ? cx.lineTo(p.x, p.y) : cx.moveTo(p.x, p.y); st = true; } cx.stroke(); cx.setLineDash([]); };
+  for (const side of [-1, 1]) poly(() => side * (D.HALF + 60), GOLD, 0.75);
+  poly((wy) => D.agentX(wy), CYAN, 0.45, [4, 10]);
+  // gates: two English arches standing in the air, words on top; far ones fade into the haze
+  const gs = s.gates.filter((q) => q.y > s.y - 600 && q.y < s.y + 8500).sort((a, b) => b.y - a.y);
+  for (const q of gs) { const zl = g.zoneLen();
+    for (const lane of [-1, 1]) { const X = lane * D.LANE, word = lane === q.right ? q.word.en : q.word.no, chosen = q.done && q.signed === lane, col = chosen ? (lane === q.right ? GREEN : RED) : q.done ? CREAM : GOLD;
+      const a = P(X - 170, q.y, H0), b = P(X + 170, q.y, H0), c = P(X - 170, q.y, T3.SHIP_H + 230), e = P(X + 170, q.y, T3.SHIP_H + 230), za = P(X - 170, q.y - zl, H0), zb = P(X + 170, q.y - zl, H0);
+      if (!a || !c) continue; const fade = Math.max(0.15, Math.min(1, 1.25 - a.d / 8500)) * (q.done && !chosen ? 0.35 : 1);
+      if (za && zb) { line(1.4, col, fade * 0.6); cx.beginPath(); cx.moveTo(za.x, za.y); cx.lineTo(a.x, a.y); cx.moveTo(zb.x, zb.y); cx.lineTo(b.x, b.y); cx.stroke(); }
+      line(Math.max(1.2, 3 * a.k), col, fade); cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(c.x, c.y); cx.lineTo(e.x, e.y); cx.lineTo(b.x, b.y); cx.stroke();
+      cx.globalAlpha = fade; cx.fillStyle = col; cx.textAlign = "center"; cx.font = "700 " + Math.max(10, Math.round(Math.max(14, VW * 0.045) * Math.min(1.3, a.k * 1.1))) + "px ui-monospace,Menlo,monospace";
+      cx.fillText(word, (c.x + e.x) / 2, c.y - 8 * Math.max(0.5, a.k));
+      if (q.done && lane === q.right && q.signed !== lane) { cx.fillStyle = GREEN; cx.fillText("✓", (a.x + b.x) / 2, (a.y + c.y) / 2); } } }
+  cx.globalAlpha = 1; }
 // the ground is far below, so it scrolls slower than the gates (parallax): each place's picture passes once, square, never stretched
 function satFrame(id, wy) { const [a, b] = placeSpan(id), f = Math.max(0, Math.min(1, (wy - a) / (b - a))), Wd = VW * 1.8;
   return { f, Wd, x0: VW / 2 - Wd / 2 - g.state.x * K() * 0.3, y0: VH - Wd + f * (Wd - VH) }; }
@@ -157,20 +182,20 @@ function saucer(x, y, k, col, pilot, t) { const bob = RM ? 0 : Math.sin(t / 260 
   return bob; }
 
 function drawShips(t) {
-  const s = g.state, k = K() * 3, yH = SHIPY(), xH = SX(s.x), yA = SY(s.y + 700), xA = SX(D.agentX(s.y + 700));
+  const s = g.state, v3 = V3(), pH = v3 && T3.proj(s.x, s.y), pA = v3 && T3.proj(D.agentX(s.y + 700), s.y + 700), k = K() * 3, yH = v3 ? pH.y : SHIPY(), xH = v3 ? pH.x : SX(s.x), yA = v3 ? pA.y : SY(s.y + 700), xA = v3 ? pA.x : SX(D.agentX(s.y + 700)), kA = v3 ? k * pA.k * 1.6 : k;
   const q = s.gates.find((x) => !x.done && s.y > x.y - g.zoneLen() - 1400);
   // .llm link arc
   const far = Math.abs(s.x - D.agentX(s.y)) > D.LINK * 0.8; line(1.6, far ? RED : GOLD, 0.8); cx.setLineDash([2, 6]);
   cx.beginPath(); cx.moveTo(xH, yH - 10 * k); cx.quadraticCurveTo((xH + xA) / 2, Math.min(yH, yA) - 40 * k, xA, yA - 10 * k); cx.stroke(); cx.setLineDash([]);
   cx.globalAlpha = 1; cx.fillStyle = INK; const lx = (xH + xA) / 2, ly = (yH + yA) / 2 - 24 * k; cx.fillRect(lx - 20, ly - 10, 40, 18); cx.strokeStyle = GOLD; cx.lineWidth = 1; cx.strokeRect(lx - 20, ly - 10, 40, 18);
   cx.fillStyle = GOLD; cx.font = "700 11px ui-monospace,Menlo,monospace"; cx.textAlign = "center"; cx.fillText(".llm", lx, ly + 3);
-  saucer(xA, yA, k * 0.9, CYAN, "asimov", t);
+  saucer(xA, yA, kA * 0.9, CYAN, "asimov", t);
   // Asimov speaks braille: the bytes of the word, one cell per byte (æscii layer 1)
   if (q) { const br = q.braille, n = [...br].length; cx.globalAlpha = 1; cx.fillStyle = CYAN; cx.font = Math.round(18 * Math.max(1, K() * 2)) + "px system-ui,'Apple Braille',sans-serif";
     cx.textAlign = "center"; cx.fillText(br, xA, yA - 30 * k); cx.globalAlpha = 0.6; cx.font = "10px ui-monospace,Menlo,monospace"; cx.fillText(T.agent + " · " + n + " bytes", xA, yA - 30 * k + 14); }
   // sign beam
   if (q && s.hold > 0) { const p = Math.min(1, s.hold / D.HOLD); cx.globalAlpha = 0.15 + p * 0.35; cx.fillStyle = GOLD; cx.beginPath(); cx.moveTo(xH - 10 * k, yH - 8 * k); cx.lineTo(xH + 10 * k, yH - 8 * k); cx.lineTo(xH + 24 * k, yH - 60 * k); cx.lineTo(xH - 24 * k, yH - 60 * k); cx.fill(); }
-  saucer(xH, yH, k, g.__hold ? RED : GOLD, "waetz", t);
+  cx.save(); cx.translate(xH, yH); cx.rotate(RM ? 0 : Math.max(-0.35, Math.min(0.35, s.vx * 0.0008))); cx.translate(-xH, -yH); saucer(xH, yH, k, g.__hold ? RED : GOLD, "waetz", t); cx.restore();
   cx.globalAlpha = 0.6; cx.fillStyle = CREAM; cx.font = "10px ui-monospace,Menlo,monospace"; cx.textAlign = "center"; cx.fillText("wætz · " + T.you, xH, yH + 22 * k);
   if (flash && t - flash.t < 900) { const a = 1 - (t - flash.t) / 900; line(3, flash.ok ? GREEN : RED, a); cx.beginPath(); cx.arc(xH, yH, 30 * k + (1 - a) * 60, 0, 7); cx.stroke(); }
 }
@@ -184,7 +209,7 @@ function drawHUD() {
   for (const q of s.gates) { const px = m + w * q.y / D.L; cx.globalAlpha = 1; cx.fillStyle = !q.done ? INK : q.signed === q.right ? GREEN : RED; cx.strokeStyle = GOLD; cx.beginPath(); cx.rect(px - 3.5, ry - 3.5, 7, 7); cx.fill(); cx.stroke(); }
   cx.fillStyle = CREAM; cx.globalAlpha = 0.6; cx.font = "italic 11px Georgia,serif"; cx.textAlign = "left"; cx.fillText("Antigua", m, ry + 16); cx.textAlign = "right"; cx.fillText("Livingston", m + w, ry + 16);
   cx.textAlign = "left"; cx.globalAlpha = 0.9; cx.fillStyle = CYAN; cx.font = "700 11px ui-monospace,Menlo,monospace"; cx.fillText(p.name.toUpperCase(), m, ry + 34);
-  if (SAT && satMeta[p.id]) { const z = satZAt(p.id); cx.globalAlpha = 0.95; cx.fillStyle = CREAM; cx.font = "11px ui-monospace,Menlo,monospace";
+  if (SAT && satMeta[p.id]) { const z = V3() ? T3.groundM(s.x, s.y) : satZAt(p.id); cx.globalAlpha = 0.95; cx.fillStyle = CREAM; cx.font = "11px ui-monospace,Menlo,monospace";
     cx.fillText(`🛰️ ${satMeta[p.id].datetime.slice(0, 10)} · ${z == null ? "" : "z " + z.toLocaleString("es") + " m"}`, m, ry + 50);
     cx.globalAlpha = 0.55; cx.font = "9px ui-monospace,Menlo,monospace"; cx.fillText("Copernicus Sentinel-2 · Copernicus DEM", m, VH - 6); }
   const cl = s.outcomes.filter(Boolean).length, n = s.outcomes.length; cx.textAlign = "right"; cx.fillStyle = CREAM; cx.font = "12px ui-monospace,Menlo,monospace";
@@ -200,12 +225,24 @@ function frame(now) {
   let inp = auto ? D.autopilot(g) : { steer: (keys.ArrowRight || keys.R ? 1 : 0) - (keys.ArrowLeft || keys.L ? 1 : 0) + input.steer, hold: input.hold || !!keys[" "] || !!keys.ArrowDown };
   if (window.GUIA) inp = GUIA.input(inp, () => D.autopilot(g), dt);
   g.__hold = inp.hold; const hb = document.getElementById("hold"); if (hb) hb.classList.toggle("on", !!inp.hold);
-  for (const e of g.step(dt, inp)) { if (window.GUIA) GUIA.event(e); onEvent(e, now); }
-  cx.setTransform(DPR, 0, 0, DPR, 0, 0); drawWorld(now); drawShips(now); drawHUD();
+  let signP = 0; for (const e of g.step(dt, inp)) { if (window.GUIA) GUIA.event(e); if (e.type === "sign") signP = e.p; onEvent(e, now); }
+  const J = window.JUICE, s = g.state; if (J) { J.hold(signP); J.tension(s.at != null ? 1 : s.gates.some((q) => !q.done && s.y > q.y - g.zoneLen() - 1400) ? 0.5 : 0); }
+  const [ox, oy] = J ? J.fx.offset(dt) : [0, 0];
+  cx.setTransform(DPR, 0, 0, DPR, ox * DPR, oy * DPR); if (V3()) drawWorld3D(now, dt); else drawWorld(now); drawShips(now); if (J) J.fx.draw(cx, dt);
+  cx.setTransform(DPR, 0, 0, DPR, 0, 0); drawHUD();
   if (!g.state.done) requestAnimationFrame(frame);
 }
 
+function juiceOn(e) { const J = JUICE, s = g.state, v3 = V3(), p = v3 ? T3.proj(s.x, s.y) : { x: SX(s.x), y: SHIPY() };
+  if (e.type === "gate") { J.sfx("gate"); J.buzz(10); }
+  else if (e.type === "right") { J.sfx("right"); J.buzz([18, 40, 18]); J.fx.kick(6); if (p) J.fx.burst(p.x, p.y, GOLD, 34, 260); }
+  else if (e.type === "wrong") { J.sfx("wrong"); J.buzz(120); J.fx.kick(14); if (p) J.fx.burst(p.x, p.y, RED, 22, 200); }
+  else if (e.type === "missed") { J.sfx("missed"); J.buzz(60); J.fx.kick(8); }
+  else if (e.type === "link") { J.sfx("link"); J.buzz(30); }
+  else if (e.type === "place") J.sfx("place");
+  else if (e.type === "arrive") { J.sfx("arrive"); J.buzz([20, 60, 20, 60, 40]); } }
 function onEvent(e, now) {
+  if (window.JUICE) juiceOn(e);
   if (e.type === "gate") pager.page({ from: "æ2 · Asimov " + e.braille, msg: T.gate(e.es), tier: "ae2", sticky: true });
   else if (e.type === "sign") pager.sign(e.p);
   else if (e.type === "right") { flash = { t: now, ok: true };
@@ -218,7 +255,7 @@ function onEvent(e, now) {
 }
 
 async function end(e) {
-  running = false; document.getElementById("pad").hidden = true; pager.clear();
+  running = false; document.getElementById("pad").hidden = true; pager.clear(); if (window.JUICE) setTimeout(() => JUICE.stop(), 1800);
   await pager.receipt({ tier: "æ1", arrive: "livingston", seconds: e.t, right: e.right, wrong: e.wrong, missed: e.missed, link: e.broken, level: +e.level.toFixed(2), braille: D.agentBraille("duo") });
   const rs = pager.receipts, lastR = rs[rs.length - 1];
   document.getElementById("e1").textContent = T.e1(e.right, e.of);
@@ -233,7 +270,7 @@ async function end(e) {
 }
 
 function start() {
-  g = D.createGame({ seed: +(Q.get("seed") || 2027), tease });
+  g = D.createGame({ seed: +(Q.get("seed") || 2027), tease }); if (window.JUICE) JUICE.start();
   if (window.GUIA) GUIA.begin("duo", auto);
   window.__i = { g, pager, result: null };
   document.getElementById("start").hidden = true; document.getElementById("end").hidden = true;
@@ -243,6 +280,7 @@ function start() {
 }
 document.getElementById("go").onclick = start;
 const satB = document.getElementById("satb"); const satLabel = () => { satB.textContent = SAT ? T.satOff : T.satOn; };
+const sndB = document.getElementById("snd"), sndLabel = () => { sndB.textContent = window.JUICE && JUICE.on ? T.sndOn : T.sndOff; }; sndLabel(); sndB.onclick = () => { if (window.JUICE) { JUICE.toggle(); JUICE.start(); JUICE.sfx("tap"); } sndLabel(); };
 satLabel(); satB.onclick = () => { SAT = !SAT; try { localStorage.setItem("oraegn.sat", SAT ? "1" : "0"); } catch (e) {} satLabel(); };
 document.getElementById("again").onclick = () => location.reload();
 addEventListener("keydown", (e) => { keys[e.key] = true; if (e.key === " " || e.key.startsWith("Arrow")) e.preventDefault(); if (e.key === "Enter" && !running && !g) start(); });
