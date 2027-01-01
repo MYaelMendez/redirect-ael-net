@@ -16,6 +16,9 @@
  *     Level raises the flow, the drift and how many rocks and logs share the way.
  *  2. Care: near the animals (3 zones in Era 2) above 40% speed counts as a violation. v| slows you.
  *  3. Authority: a jade vein or the landing needs you slow, right over it, holding v| 1.2 s → æ2 receipt.
+ *  4. Four coordinates x·y·z·æ. æ is time: years before today (0 = today). Era 1 runs −98 → −92 million years
+ *     (inside the ~98–80 Ma jadeitite ages north of the fault), the jump falls to −30,000, Era 2 runs −30,000 → −12,000
+ *     (late Pleistocene), the museum is æ 0. z is depth/height in km: ~−25 km where jade forms (5–11 kbar), low flight over the river.
  */
 (function (root) {
   "use strict";
@@ -46,6 +49,13 @@
   const center = (y) => { const amp = lerpShape(F(y), 2); return amp * (0.6 * Math.sin(y / 2900) + 0.4 * Math.sin(y / 1290 + 0.7)); };
   const eraOf = (y) => (F(y) < JUMP.from ? 1 : F(y) < JUMP.to ? 0 : 2);        // 0 = jumping through time
   const animalAt = (y) => ANIMALS.find((a) => F(y) > a.from && F(y) < a.to) || null;
+  /** æ(y) · the time coordinate, years before today; it only ever moves toward 0 */
+  function ae(y) { const f = F(y);
+    if (f < JUMP.from) return Math.round(-98e6 + 6e6 * (f / JUMP.from));
+    if (f < JUMP.to) { const u = (f - JUMP.from) / (JUMP.to - JUMP.from); return -Math.round(92e6 * Math.pow(30e3 / 92e6, u)); }
+    const sf = (d) => d.f * (L - 800) / L, end = sf(STOPS[STOPS.length - 2]); if (f < end) return -Math.round(30000 - 18000 * (f - JUMP.to) / (end - JUMP.to));
+    return f >= sf(STOPS[STOPS.length - 1]) - 0.0005 ? 0 : -12000; }
+  const zkm = (y) => (eraOf(y) === 1 ? -25 : eraOf(y) === 0 ? 0 : 0.03);
   const targetX = (d) => center(d.y + STOPZ * 0.5) + (d.off || 0) * width(d.y + STOPZ * 0.5) / 2;
 
   function createGame(opts = {}) {
@@ -86,8 +96,8 @@
       if (dk && Math.abs(s.x - targetX(dk)) < REACH) {
         if ((hold && s.speed < VMAX * 0.3) || o.tease === "nohold") { s.hold += dt; ev.push({ type: "sign", id: dk.id, p: Math.min(1, s.hold / HOLD) }); }
         if (s.hold >= HOLD || o.tease === "nohold") { dk.done = true; s.at = null; s.hold = 0;
-          if (dk.era === 1) { s.jade++; ev.push({ type: "jade", id: dk.id, name: dk.name, n: s.jade, tier: "æ2" }); }
-          else { s.landed = true; ev.push({ type: "landed", id: dk.id, name: dk.name, tier: "æ2" }); } }
+          if (dk.era === 1) { s.jade++; ev.push({ type: "jade", id: dk.id, name: dk.name, n: s.jade, tier: "æ2", ae: ae(s.y), z: zkm(s.y) }); }
+          else { s.landed = true; ev.push({ type: "landed", id: dk.id, name: dk.name, tier: "æ2", ae: ae(s.y), z: zkm(s.y) }); } }
       }
       // rocks in the crack, logs and rocks in the river; more with level; none near animals, stops or the jump
       if (s.y + 5000 > s.next) { const yy = s.next + 5000, e2 = eraOf(yy);
@@ -101,7 +111,7 @@
       s.obs = s.obs.filter((b) => b.y > s.y - 1500);
       const end = stops[stops.length - 1];
       if (s.y >= end.y) { s.y = end.y; s.done = true;
-        ev.push({ type: "arrive", t: +s.t.toFixed(2), met: s.met, clean: s.clean, jade: s.jade, landed: s.landed, care: s.care, level: s.level }); }
+        ev.push({ type: "arrive", t: +s.t.toFixed(2), met: s.met, clean: s.clean, jade: s.jade, landed: s.landed, care: s.care, level: s.level, ae: 0 }); }
       return ev;
     }
     const snapshot = () => ({ frames: s.frames, y: +s.y.toFixed(2), x: +s.x.toFixed(3), level: +s.level.toFixed(4), met: s.met, clean: s.clean, jade: s.jade, landed: s.landed, care: s.care });
@@ -128,6 +138,6 @@
     return { steer: Math.abs(d) < 12 ? 0 : Math.sign(d) * Math.min(1, Math.abs(d) / 160), hold };
   }
 
-  const api = { createGame, autopilot, STOPS, ANIMALS, JUMP, L, VMAX, HOLD, CARE_MAX, TARGET, GAIN, WIN, width, center, eraOf, animalAt, targetX, version: "0.1.0" };
+  const api = { createGame, autopilot, STOPS, ANIMALS, JUMP, L, VMAX, HOLD, CARE_MAX, TARGET, GAIN, WIN, width, center, eraOf, animalAt, targetX, ae, zkm, version: "0.2.0" };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.MOTAGUA = api;
 })(typeof window !== "undefined" ? window : globalThis);
