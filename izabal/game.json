@@ -1,0 +1,64 @@
+{
+  "format": "oraegn.game/0",
+  "id": "izabal",
+  "name": "IZABAL🚤",
+  "version": "0.1.0",
+  "license": "MIT",
+  "author": "Yæl Méndez · L:// Instituto Luterano Latinoamericano",
+  "route": [
+    "El Estor",
+    "Castillo de San Felipe",
+    "Río Dulce",
+    "El Golfete",
+    "Livingston"
+  ],
+  "entry": {
+    "rules": "game.js",
+    "render": "index.html"
+  },
+  "door": {
+    "rules_without_clock": true,
+    "deterministic_seed": 1652,
+    "authority": "v| hold 1.2 s = æ2 receipt (PÆGR)",
+    "passport": "stamp izabal on arrive"
+  },
+  "adaptive": {
+    "target": 0.8,
+    "gain": 0.25,
+    "window": 10,
+    "min": 0.5,
+    "max": 2,
+    "rule": "level += (clean_rate_last10 − 0.80) × 0.25"
+  },
+  "care": {
+    "manatee_zone": {
+      "from": 0.41,
+      "to": 0.53
+    },
+    "max_speed": 0.4
+  },
+  "voices": {
+    "model": "Qwen3-0.6B-q4f16_1-MLC",
+    "embedded": false,
+    "source": "WebLLM (mlc-ai)",
+    "optional": true,
+    "fallback": "written"
+  },
+  "chassis": {
+    "paegr": "0.3.0",
+    "passport": "0.2.0 (shared at /passport.js)",
+    "voices": "0.2.0"
+  },
+  "tests": [
+    "node tests/test.js"
+  ],
+  "proven": "rules, adaptive both ways, care rule, docks need v|, replay, manifest hashes",
+  "not_proven": "drawing, sound, real model on a phone; receipts are integrity, not signatures",
+  "files": {
+    "game.js": "c821276f039024e075348e32d3131a71b7188a29fc1a4fa5246f0cb92eff138d",
+    "index.html": "a1fc966b11c8c23d61839a9f306b6b3f9cc2f6f9b11ee89a8cd7cbdf8dd3f962",
+    "voices.js": "f641e59112db715e2d5e6a69f4f987747e870ec6356b007acc73c1500202aa5a",
+    "paegr.js": "173d5cb6e620f1408a6bfb149e4420e8b76a5616691e6b9a1ef7df4ffa92b18b",
+    "tests/test.js": "474d888efd019a1b92f26a2ffcabc87d25c07e4ed4da994421ec5f6513a483f5"
+  }
+}
