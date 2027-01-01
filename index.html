@@ -675,5 +675,11 @@ applyLang();requestAnimationFrame(frame);
  requestAnimationFrame(fr);
 })();
 </script>
+<script>
+/* ORÆGN · doors from /juegos.json: a new game in the list gets its door here with no edit to this page */
+(function(){try{fetch("/juegos.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var box=document.querySelector(".doors");if(!box)return;
+ var have=[].map.call(box.querySelectorAll("a[href]"),function(a){return a.href});(j.juegos||[]).forEach(function(g){if(!g.url||g.id==="flight"||have.indexOf(g.url)>=0)return;
+ var a=document.createElement("a");a.className="btn";a.href=g.url;a.textContent=g.name;box.appendChild(a)})}).catch(function(){})}catch(e){}})();
+</script>
 </body>
 </html>
