@@ -1,0 +1,72 @@
+<!doctype html>
+<!-- ORÆGN 📟 Pasaporte · MIT © 2027 Yæl Méndez · L:// Instituto Luterano Latinoamericano · #opensourceware -->
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>📟 Pasaporte · ORÆGN</title>
+<meta name="description" content="Un pager lleva todos tus juegos de ORÆGN: niveles y recibos encadenados, solo en tu teléfono.">
+<link rel="canonical" href="https://xn--l-3fa.net/passport/">
+<style>
+:root{--ink:#0E0E0C;--gold:#E8B53A;--cream:#F2E8CF;--lcd:#9bbf5a;--lcdd:#1d2a10;--cyan:#00f3ff;--red:#ff5a4a}
+*{box-sizing:border-box}html,body{margin:0;background:var(--ink);color:var(--cream);font-family:Georgia,serif}
+main{max-width:460px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 16px 40px}
+h1{font-weight:600;font-size:30px;margin:6px 0 2px;letter-spacing:.02em}h1 b{font-weight:400}
+.sub{font:12px ui-monospace,Menlo,monospace;opacity:.7;margin-bottom:16px}
+.pager{background:var(--lcd);color:var(--lcdd);border-radius:14px;padding:14px;font:13px/1.45 ui-monospace,Menlo,monospace;box-shadow:0 0 22px #9bbf5a44;border:2px solid #c9e08f}
+.pager .top{display:flex;justify-content:space-between;border-bottom:1px dashed #1d2a1066;padding-bottom:6px;margin-bottom:8px;font-size:11px}
+.game{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px dashed #1d2a1033}
+.game:last-child{border:0}.game .e{font-size:24px}.game b{font-size:14px}.game small{display:block;opacity:.8}
+.game a{color:var(--lcdd);font-weight:700;text-decoration:none;border:1.5px solid var(--lcdd);border-radius:8px;padding:5px 8px;font-size:12px}
+.spark{display:inline-flex;gap:2px;vertical-align:middle;margin-left:4px}.spark i{display:block;width:4px;background:var(--lcdd)}
+.chain{margin:14px 0 6px;font:12px ui-monospace,Menlo,monospace}.ok{color:var(--gold)}.bad{color:var(--red)}
+.log{font:11px/1.6 ui-monospace,Menlo,monospace;opacity:.8;max-height:220px;overflow:auto;padding-left:18px;margin:6px 0 14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+button,.btn{font:600 14px Georgia,serif;padding:11px 16px;border-radius:999px;border:1.5px solid var(--gold);background:transparent;color:var(--gold);text-decoration:none;cursor:pointer}
+button.fill{background:var(--gold);color:var(--ink)}
+p.note{font-size:13px;opacity:.75;line-height:1.5}
+</style></head><body><main>
+<h1>📟 <b>Pasaporte</b></h1>
+<div class="sub">ORÆGN · æ:///passport · #opensourceware</div>
+<div class="pager" id="pager"><div class="top"><span>📟 HUMAN://ROOT</span><span id="clock"></span></div><div id="games"></div></div>
+<div class="chain" id="chain"></div>
+<div class="sub" id="head"></div>
+<ol class="log" id="log"></ol>
+<div class="row"><button class="fill" id="exp">Guardar mi pasaporte</button><label class="btn" for="imp">Traer uno</label><input id="imp" type="file" accept="application/json" hidden></div>
+<div class="row"><a class="btn" href="https://xn--l-3fa.net/">🛩️ ORÆGN</a></div>
+<p class="note" id="note"></p>
+</main>
+<script src="../passport.js"></script>
+<script>
+"use strict";
+const EN = new URLSearchParams(location.search).get("lang") === "en" || /^en/.test(navigator.language || "") && !new URLSearchParams(location.search).get("lang");
+const T = EN ? { plays: (n) => n === 1 ? "1 run" : `${n} runs`, none: "not played yet", play: "Play", level: "level",
+  ok: (n) => `✓ chain verified · ${n} stamps`, bad: (i) => `✗ chain broken at stamp ${i}`, empty: "No stamps yet. Finish a game and your pager gets its first stamp.",
+  exp: "Save my passport", imp: "Bring one", note: "It lives on this phone only: no account, no server. Each stamp holds the SHA-256 of the one before, so any changed byte shows. It is integrity, not a signature: whoever holds the phone could rebuild the whole chain.",
+  r: { flight: (r) => `${r.lit} lit · streak ×${r.best}`, zacapa: (r) => `${r.taught} of ${r.of} classes`, raece: (r) => `${r.clean} of ${r.met} clean · ${r.pits} pits` } }
+ : { plays: (n) => n === 1 ? "1 partida" : `${n} partidas`, none: "sin jugar todavía", play: "Jugar", level: "nivel",
+  ok: (n) => `✓ cadena verificada · ${n} sellos`, bad: (i) => `✗ cadena rota en el sello ${i}`, empty: "Todavía no hay sellos. Termina un juego y tu pager recibe el primero.",
+  exp: "Guardar mi pasaporte", imp: "Traer uno", note: "Vive solo en este teléfono: sin cuenta, sin servidor. Cada sello guarda el SHA-256 del anterior, así que cualquier cambio se nota. Es integridad, no firma: quien tiene el teléfono podría rehacer toda la cadena.",
+  r: { flight: (r) => `${r.lit} nodos · racha ×${r.best}`, zacapa: (r) => `${r.taught} de ${r.of} clases`, raece: (r) => `${r.clean} de ${r.met} limpios · ${r.pits} boxes` } };
+document.documentElement.lang = EN ? "en" : "es";
+document.getElementById("exp").textContent = T.exp; document.querySelector("label.btn").textContent = T.imp; document.getElementById("note").textContent = T.note;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+async function render() {
+  document.getElementById("clock").textContent = new Date().toLocaleTimeString(EN ? "en-US" : "es-MX", { hour: "2-digit", minute: "2-digit" });
+  const sm = PASSPORT.summary();
+  document.getElementById("games").innerHTML = sm.map((g) => {
+    const last = g.last, res = last && T.r[g.id] ? T.r[g.id](last.result) : T.none;
+    const lv = g.level && g.levels.length ? ` · ${T.level} ${g.levels[g.levels.length - 1].toFixed(2)}<span class="spark">${g.levels.slice(-12).map((l) => `<i style="height:${4 + l * 7}px"></i>`).join("")}</span>` : "";
+    return `<div class="game"><span class="e">${g.emoji}</span><div><b>${esc(g.name)}</b>${g.plays ? " · " + T.plays(g.plays) : ""}<small>${esc(res)}${lv}</small></div><a href="${g.url}">${T.play}</a></div>`;
+  }).join("");
+  const d = PASSPORT.read(), v = await PASSPORT.verify(d);
+  document.getElementById("chain").innerHTML = d.stamps.length ? (v.ok ? `<span class="ok">${T.ok(v.n)}</span>` : `<span class="bad">${T.bad(v.broken)}</span>`) : T.empty;
+  document.getElementById("head").textContent = PASSPORT.head(d);
+  document.getElementById("log").innerHTML = d.stamps.slice().reverse().slice(0, 30).map((s) => {
+    const g = PASSPORT.GAMES.find((x) => x.id === s.game);
+    return `<li value="${s.n}">${g ? g.emoji : "?"} ${new Date(s.t).toLocaleString(EN ? "en-US" : "es-MX", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}${s.level != null ? " · " + T.level + " " + s.level.toFixed(2) : ""} · #${s.hash.slice(0, 8)}</li>`; }).join("");
+  window.__p = { v, n: d.stamps.length };
+}
+document.getElementById("exp").onclick = () => { const b = new Blob([PASSPORT.exportJSON()], { type: "application/json" }), a = document.createElement("a");
+  a.href = URL.createObjectURL(b); a.download = "oraegn-pasaporte.json"; a.click(); };
+document.getElementById("imp").onchange = async (e) => { const f = e.target.files[0]; if (!f) return;
+  try { await PASSPORT.importJSON(await f.text()); } catch (err) { alert(err.message); } render(); };
+render();
+</script></body></html>
