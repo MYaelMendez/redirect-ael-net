@@ -1,0 +1,238 @@
+<!doctype html>
+<!-- DÚO🛸 · GÆMR door 6 · MIT © 2027 Yæl Méndez · L:// Instituto Luterano Latinoamericano · #opensourceware
+     Rules: game.js (tested in node). Pager + receipts: paegr.js 0.3.0 (the chassis, loaded, not pasted).
+     This file only draws and listens. Many agents. One principal. -->
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>DÚO🛸 · ORÆGN</title>
+<meta name="description" content="Dos platillos unidos por .llm cruzan Guatemala: wætz te enseña inglés y computación, Asimov habla braille de agentes. Firmas cada respuesta con v|.">
+<meta name="theme-color" content="#0E0E0C">
+<link rel="canonical" href="https://xn--l-3fa.net/duo/">
+<meta property="og:type" content="website"><meta property="og:url" content="https://xn--l-3fa.net/duo/">
+<meta property="og:title" content="DÚO🛸 · ORÆGN · inglés, computación y braille">
+<meta property="og:description" content="De Antigua al Caribe con wætz y Asimov. #opensourceware">
+<style>
+html,body{margin:0;height:100%;background:#0E0E0C;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{display:block;width:100vw;height:100dvh}
+.ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#F2E8CF;
+ font-family:"Libre Caslon Text","EB Garamond",Georgia,serif;text-align:center;padding:28px;background:#0E0E0Cdd}
+.ui h1{font-weight:600;font-size:clamp(40px,12vw,76px);margin:0;letter-spacing:.02em}
+.ui h1 b{color:#E8B53A;font-weight:600}
+.ui p{margin:0;max-width:30ch;font-size:17px;line-height:1.45;opacity:.9}
+.ui i{color:#E8B53A}
+.ui small{opacity:.6;font-size:12px;font-family:ui-monospace,Menlo,monospace;max-width:36ch;overflow-wrap:anywhere}
+.btn{font:600 18px Georgia,serif;color:#0E0E0C;background:#E8B53A;border:0;border-radius:40px;padding:14px 34px;cursor:pointer}
+.ghost{background:transparent;color:#E8B53A;border:1px solid #E8B53A;text-decoration:none}
+.pad{position:fixed;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:18px;z-index:5}
+.pad button{width:64px;height:64px;border-radius:50%;border:1.5px solid #F2E8CF88;background:#0E0E0C99;color:#F2E8CF;font:600 22px Georgia,serif}
+.pad #hold{width:88px;height:88px;border-color:#E8B53A;color:#E8B53A;font:700 26px ui-monospace,Menlo,monospace}
+.pad #hold.on{background:#E8B53A;color:#0E0E0C}
+html[data-gsq][data-gsq] .paegr{top:calc(var(--gsq) + 6px)!important;bottom:auto!important}html,body{background:#0E0E0C}
+.pad{height:150px;left:12px;right:12px;display:block}.pad .gmr button.hand{width:auto;height:auto;border-radius:10px;font:600 12px ui-monospace,Menlo,monospace;color:#E8B53A;background:none;border:1px solid rgba(232,181,58,.6);padding:2px 7px}.pad .gmr button.tilt{width:auto;height:auto;border-radius:12px;font:16px system-ui;color:#E8B53A;border-color:rgba(232,181,58,.6);background:none}.pad .gmr button.tilt.on{background:#00f3ff;color:#0E0E0C}.pad .gmr .z{background:rgba(14,14,12,.94)}.pad .gmr #hold{width:min(96px,58%);height:auto}html:not([data-gaemr=remote]) .paegr{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 164px)!important}.pad[hidden]{display:none}html[data-gaemr=remote] .pad{display:none!important}
+
+.paegr{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 104px)!important}
+ul.r{list-style:none;padding:0;margin:0;font:12px/1.6 ui-monospace,Menlo,monospace;text-align:left;max-height:34vh;overflow:auto}
+[hidden]{display:none!important}
+</style></head><body>
+<canvas id="c"></canvas>
+<div class="pad" id="pad" hidden><button id="L" aria-label="izquierda">◀</button><button id="hold" aria-label="v| frena y firma">v|</button><button id="R" aria-label="derecha">▶</button></div>
+<div class="ui" id="start">
+  <h1>DÚO<b>🛸</b></h1>
+  <p id="s1"></p><p id="s2"><i></i></p>
+  <button class="btn" id="go"></button>
+  <a class="btn ghost" id="home" href="https://xn--l-3fa.net/">🛩️ ORÆGN</a>
+  <small>ORÆGN · æ:///duo · #opensourceware</small>
+</div>
+<div class="ui" id="end" hidden>
+  <h1 id="e1"></h1><p id="e2"></p><ul class="r" id="rl"></ul><small id="head"></small>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><a class="btn ghost" id="ver" target="_blank" rel="noopener"></a><button class="btn" id="again"></button><a class="btn ghost" href="https://xn--l-3fa.net/">🛩️ ORÆGN</a></div>
+</div>
+<script src="../gaemr.js"></script>
+<script src="paegr.js"></script>
+<script src="game.js"></script>
+<script src="../passport.js"></script>
+<script>
+"use strict";
+const Q = new URLSearchParams(location.search);
+const EN = Q.get("lang") === "en" || (!Q.get("lang") && /^en/.test(navigator.language || ""));
+const T = EN ? {
+  s1: "Two saucers linked by .llm cross Guatemala, from Antigua to the Caribbean. wætz flies yours and teaches English and computing. Asimov flies the agent's and speaks braille: the bytes agents write, made visible.",
+  s2: "A Spanish word appears. Fly into the English gate that means it, slow down and hold v| to sign. Stay near Asimov.", go: "Fly together",
+  gate: (es) => `${es} → ?\nfly into the English word, slow, hold v|`, right: (u, es, en) => `${u}\nv| ${es} = ${en} ✓`, wrong: (es, said, en) => `${es} ≠ ${said}\nit was ${en}`,
+  missed: (es, en) => `No signature · ${es} = ${en}`, link: "Link stretched · stay near Asimov", place: (p) => `${p.name}\n${p.en}`,
+  e1: (r, n) => `${r} of ${n} words signed right`, e2: (t, w, m, b, l) => `${t} s · wrong ${w} · missed ${m} · link ${b ? "✗ " + b : "✓"} · level ${l}`,
+  ver: "Verify last receipt", again: "Fly again", start: "ORÆGN · DÚO🛸\nAntigua → Livingston", level: "level", okL: "right", goal: "goal 80%", agent: "agent · braille", you: "you · English"
+} : {
+  s1: "Dos platillos unidos por .llm cruzan Guatemala, de Antigua al Caribe. wætz pilotea el tuyo y te enseña inglés y computación. Asimov pilotea el del agente y habla braille: los bytes que escriben los agentes, a la vista.",
+  s2: "Aparece una palabra en español. Entra por la puerta en inglés que significa lo mismo, frena y mantén v| para firmar. No te alejes de Asimov.", go: "Volar juntos",
+  gate: (es) => `${es} → ?\nentra por la palabra en inglés, frena, mantén v|`, right: (u, es, en) => `${u}\nv| ${es} = ${en} ✓`, wrong: (es, said, en) => `${es} ≠ ${said}\nera ${en}`,
+  missed: (es, en) => `Sin firma · ${es} = ${en}`, link: "Enlace estirado · no te alejes de Asimov", place: (p) => `${p.name}\n${p.es}`,
+  e1: (r, n) => `${r} de ${n} palabras firmadas bien`, e2: (t, w, m, b, l) => `${t} s · errores ${w} · sin firma ${m} · enlace ${b ? "✗ " + b : "✓"} · nivel ${l}`,
+  ver: "Verificar último recibo", again: "Volar otra vez", start: "ORÆGN · DÚO🛸\nAntigua → Livingston", level: "nivel", okL: "bien", goal: "meta 80%", agent: "agente · braille", you: "tú · inglés"
+};
+document.documentElement.lang = EN ? "en" : "es";
+for (const k of ["s1", "go", "ver", "again"]) document.getElementById(k).textContent = T[k];
+document.querySelector("#s2 i").textContent = T.s2;
+
+const GOLD = "#E8B53A", CREAM = "#F2E8CF", INK = "#0E0E0C", CYAN = "#00f3ff", RED = "#ff5a4a", GREEN = "#3DDC84", JADE = "#2fd18a", WATER = "#0b1a20";
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const cv = document.getElementById("c"), cx = cv.getContext("2d");
+let DPR = 1, VW = 0, VH = 0;
+function size() { DPR = Math.min(2, devicePixelRatio || 1); VW = innerWidth; VH = innerHeight; cv.width = VW * DPR; cv.height = VH * DPR; }
+addEventListener("resize", size); size();
+
+const pager = PAEGR.create({ space: "duo", genesis: "DÚO🛸 · GENESIS · HUMAN://ROOT · Antigua Guatemala", beep: !Q.has("mute") });
+let g = null, last = 0, input = { steer: 0, hold: false }, keys = {}, auto = Q.get("auto") === "1", running = false, flash = null;
+const tease = Q.get("tease") || null, D = DUO;
+const K = () => VW / 1900, SHIPY = () => VH * 0.74;
+function line(w = 1.6, c = GOLD, a = 1) { cx.lineWidth = w; cx.strokeStyle = c; cx.globalAlpha = a; cx.lineCap = "round"; cx.lineJoin = "round"; }
+const SX = (wx) => VW / 2 + wx * K(), SY = (wy) => SHIPY() - (wy - g.state.y) * K(), WY = (sy) => g.state.y + (SHIPY() - sy) / K();
+const hash = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+const placeAt = (y) => D.PLACES[Math.max(0, Math.min(4, Math.floor((y / D.GAP - 0.5) / 2)))];
+
+function scenery(p, x, y, k, side, i) { line(1.5, CREAM, 0.5); cx.beginPath();
+  if (p.id === "antigua") { if (i % 3 === 0) { cx.moveTo(x - 90 * k, y + 40 * k); cx.lineTo(x, y - 90 * k); cx.lineTo(x + 90 * k, y + 40 * k); }   // Volcán de Agua
+    else { cx.rect(x - 60 * k, y - 20 * k, 120 * k, 60 * k); cx.moveTo(x - 30 * k, y + 40 * k); cx.arc(x, y + 40 * k, 30 * k, Math.PI, 0); cx.moveTo(x, y - 20 * k); cx.lineTo(x, y - 50 * k); cx.rect(x - 10 * k, y - 60 * k, 20 * k, 16 * k); } }  // the arch and its clock
+  else if (p.id === "atitlan") { cx.moveTo(x - 110 * k, y + 30 * k); cx.lineTo(x - 50 * k, y - 60 * k); cx.lineTo(x, y + 30 * k); cx.lineTo(x + 50 * k, y - 80 * k); cx.lineTo(x + 110 * k, y + 30 * k); }
+  else if (p.id === "zacapa") { for (let q = 0; q < 3; q++) { cx.moveTo(x - 20 * k + q * 20 * k, y + 30 * k); cx.lineTo(x - 20 * k + q * 20 * k, y - 30 * k); cx.moveTo(x - 30 * k + q * 20 * k, y - 10 * k); cx.lineTo(x - 20 * k + q * 20 * k, y - 20 * k); } }  // cactus of the dry valley
+  else if (p.id === "quirigua") { cx.rect(x - 22 * k, y - 80 * k, 44 * k, 120 * k); for (let q = 0; q < 5; q++) { cx.moveTo(x - 16 * k, y - 66 * k + q * 22 * k); cx.lineTo(x + 16 * k, y - 66 * k + q * 22 * k); } cx.moveTo(x, y - 70 * k); cx.arc(x, y - 56 * k, 8 * k, 0, 7); }  // stela
+  else { cx.moveTo(x, y + 40 * k); cx.quadraticCurveTo(x + 10 * side * k, y - 20 * k, x + 4 * side * k, y - 70 * k); for (const a of [-1, -0.4, 0.4, 1]) { cx.moveTo(x + 4 * side * k, y - 70 * k); cx.quadraticCurveTo(x + a * 50 * k, y - 95 * k, x + a * 70 * k, y - 60 * k); } }  // palm
+  cx.stroke(); }
+
+function drawWorld(t) {
+  const s = g.state, p = placeAt(s.y);
+  cx.globalAlpha = 1; cx.fillStyle = p.id === "atitlan" || p.id === "livingston" ? WATER : INK; cx.fillRect(0, 0, VW, VH);
+  // flight corridor
+  line(2, GOLD, 0.9); for (const side of [-1, 1]) { cx.beginPath(); cx.moveTo(SX(side * (D.HALF + 60)), 0); cx.lineTo(SX(side * (D.HALF + 60)), VH); cx.stroke(); }
+  // water streaks or ground dots
+  const y0 = Math.floor(WY(VH) / 180) * 180; line(1, CREAM, 0.15); cx.beginPath();
+  for (let wy = y0; wy < WY(0); wy += 180) for (let j = 0; j < 5; j++) { const h = hash(wy * 0.01 + j), xx = SX((h - 0.5) * D.HALF * 1.9), yy = SY(wy); cx.moveTo(xx, yy); cx.lineTo(xx + 14, yy); }
+  cx.stroke();
+  // scenery on both sides
+  for (let wy = Math.floor(WY(VH + 200) / 900) * 900; wy < WY(-200); wy += 900) { const i = Math.round(wy / 900), side = i % 2 ? 1 : -1, pp = placeAt(wy);
+    scenery(pp, SX(side * (D.HALF + 60)) + side * Math.min(80, (VW - SX(D.HALF + 60)) / 2 + 20), SY(wy), K() * 1.6, side, i); }
+  // the Asimov path: a faint cyan trail
+  line(1, CYAN, 0.25); cx.setLineDash([4, 10]); cx.beginPath(); for (let sy = 0; sy <= VH; sy += 10) { const x = SX(D.agentX(WY(sy))); sy ? cx.lineTo(x, sy) : cx.moveTo(x, sy); } cx.stroke(); cx.setLineDash([]);
+  // gates: two English words
+  for (const q of s.gates) { const y = SY(q.y); if (y < -200 || y > VH + 200) continue; const zl = g.zoneLen(), yz = SY(q.y - zl);
+    for (const lane of [-1, 1]) { const x = SX(lane * D.LANE), word = lane === q.right ? q.word.en : q.word.no, w = 170 * K();
+      const chosen = q.done && q.signed === lane, col = chosen ? (lane === q.right ? GREEN : RED) : q.done ? CREAM : GOLD;
+      line(2, col, q.done && !chosen ? 0.3 : 1); cx.beginPath(); cx.moveTo(x - w, yz); cx.lineTo(x - w, y); cx.moveTo(x + w, yz); cx.lineTo(x + w, y); cx.moveTo(x - w - 10, y); cx.lineTo(x + w + 10, y); cx.stroke();
+      cx.globalAlpha = q.done && !chosen ? 0.35 : 1; cx.fillStyle = col; cx.textAlign = "center"; cx.font = "700 " + Math.max(14, Math.round(VW * 0.045)) + "px ui-monospace,Menlo,monospace"; cx.fillText(word, x, Math.max(y - 10, 104));
+      if (q.done && lane === q.right && q.signed !== lane) { cx.fillStyle = GREEN; cx.globalAlpha = 0.8; cx.font = "12px ui-monospace,Menlo,monospace"; cx.fillText("✓", x, y + 18); } }
+  }
+}
+
+function saucer(x, y, k, col, pilot, t) { const bob = RM ? 0 : Math.sin(t / 260 + (pilot === "asimov" ? 1.7 : 0)) * 2;
+  line(2, col, 1); cx.beginPath(); cx.ellipse(x, y + bob, 32 * k, 9 * k, 0, 0, 7); cx.stroke();
+  cx.beginPath(); cx.ellipse(x, y - 4 * k + bob, 15 * k, 13 * k, 0, Math.PI, 0); cx.stroke();
+  // pilot head: wætz = round jade robot with a smile; Asimov = square robot head with two eyes and an antenna
+  const hy = y - 9 * k + bob;
+  if (pilot === "waetz") { cx.globalAlpha = 1; cx.fillStyle = JADE; cx.beginPath(); cx.arc(x, hy, 6 * k, 0, 7); cx.fill(); cx.fillStyle = INK; cx.fillRect(x - 4.5 * k, hy - 2.5 * k, 9 * k, 4 * k);
+    line(1, CYAN, 1); cx.beginPath(); cx.arc(x, hy - 0.5 * k, 2.2 * k, 0.2, Math.PI - 0.2); cx.stroke(); }
+  else { line(1.4, CREAM, 1); cx.strokeRect(x - 5 * k, hy - 5 * k, 10 * k, 9 * k); cx.beginPath(); cx.moveTo(x, hy - 5 * k); cx.lineTo(x, hy - 9 * k); cx.stroke();
+    cx.fillStyle = CYAN; cx.globalAlpha = 1; cx.fillRect(x - 3.2 * k, hy - 2 * k, 2 * k, 2 * k); cx.fillRect(x + 1.2 * k, hy - 2 * k, 2 * k, 2 * k); }
+  for (let i = -1; i <= 1; i++) { cx.fillStyle = (Math.floor(t / 300) + i) % 3 === 0 && !RM ? CREAM : col; cx.globalAlpha = 1; cx.beginPath(); cx.arc(x + i * 16 * k, y + 3 * k + bob, 2.6 * k, 0, 7); cx.fill(); }
+  return bob; }
+
+function drawShips(t) {
+  const s = g.state, k = K() * 3, yH = SHIPY(), xH = SX(s.x), yA = SY(s.y + 700), xA = SX(D.agentX(s.y + 700));
+  const q = s.gates.find((x) => !x.done && s.y > x.y - g.zoneLen() - 1400);
+  // .llm link arc
+  const far = Math.abs(s.x - D.agentX(s.y)) > D.LINK * 0.8; line(1.6, far ? RED : GOLD, 0.8); cx.setLineDash([2, 6]);
+  cx.beginPath(); cx.moveTo(xH, yH - 10 * k); cx.quadraticCurveTo((xH + xA) / 2, Math.min(yH, yA) - 40 * k, xA, yA - 10 * k); cx.stroke(); cx.setLineDash([]);
+  cx.globalAlpha = 1; cx.fillStyle = INK; const lx = (xH + xA) / 2, ly = (yH + yA) / 2 - 24 * k; cx.fillRect(lx - 20, ly - 10, 40, 18); cx.strokeStyle = GOLD; cx.lineWidth = 1; cx.strokeRect(lx - 20, ly - 10, 40, 18);
+  cx.fillStyle = GOLD; cx.font = "700 11px ui-monospace,Menlo,monospace"; cx.textAlign = "center"; cx.fillText(".llm", lx, ly + 3);
+  saucer(xA, yA, k * 0.9, CYAN, "asimov", t);
+  // Asimov speaks braille: the bytes of the word, one cell per byte (æscii layer 1)
+  if (q) { const br = q.braille, n = [...br].length; cx.globalAlpha = 1; cx.fillStyle = CYAN; cx.font = Math.round(18 * Math.max(1, K() * 2)) + "px system-ui,'Apple Braille',sans-serif";
+    cx.textAlign = "center"; cx.fillText(br, xA, yA - 30 * k); cx.globalAlpha = 0.6; cx.font = "10px ui-monospace,Menlo,monospace"; cx.fillText(T.agent + " · " + n + " bytes", xA, yA - 30 * k + 14); }
+  // sign beam
+  if (q && s.hold > 0) { const p = Math.min(1, s.hold / D.HOLD); cx.globalAlpha = 0.15 + p * 0.35; cx.fillStyle = GOLD; cx.beginPath(); cx.moveTo(xH - 10 * k, yH - 8 * k); cx.lineTo(xH + 10 * k, yH - 8 * k); cx.lineTo(xH + 24 * k, yH - 60 * k); cx.lineTo(xH - 24 * k, yH - 60 * k); cx.fill(); }
+  saucer(xH, yH, k, g.__hold ? RED : GOLD, "waetz", t);
+  cx.globalAlpha = 0.6; cx.fillStyle = CREAM; cx.font = "10px ui-monospace,Menlo,monospace"; cx.textAlign = "center"; cx.fillText("wætz · " + T.you, xH, yH + 22 * k);
+  if (flash && t - flash.t < 900) { const a = 1 - (t - flash.t) / 900; line(3, flash.ok ? GREEN : RED, a); cx.beginPath(); cx.arc(xH, yH, 30 * k + (1 - a) * 60, 0, 7); cx.stroke(); }
+}
+
+function drawHUD() {
+  const s = g.state, m = 14, w = VW - 2 * m, top = 18, p = placeAt(s.y);
+  cx.globalAlpha = 1; cx.fillStyle = CREAM; cx.textAlign = "left"; cx.font = "600 15px Georgia,serif"; cx.fillText("DÚO🛸", m, top + 4);
+  cx.textAlign = "right"; cx.font = "13px ui-monospace,Menlo,monospace"; cx.fillText(`✓ ${s.right}/${D.WORDS.length} · 📟 ${pager.receipts.length}`, VW - m, top + 4);
+  const ry = top + 22; line(1, CREAM, 0.35); cx.beginPath(); cx.moveTo(m, ry); cx.lineTo(m + w, ry); cx.stroke();
+  line(2, GOLD, 1); cx.beginPath(); cx.moveTo(m, ry); cx.lineTo(m + w * Math.min(1, s.y / D.L), ry); cx.stroke();
+  for (const q of s.gates) { const px = m + w * q.y / D.L; cx.globalAlpha = 1; cx.fillStyle = !q.done ? INK : q.signed === q.right ? GREEN : RED; cx.strokeStyle = GOLD; cx.beginPath(); cx.rect(px - 3.5, ry - 3.5, 7, 7); cx.fill(); cx.stroke(); }
+  cx.fillStyle = CREAM; cx.globalAlpha = 0.6; cx.font = "italic 11px Georgia,serif"; cx.textAlign = "left"; cx.fillText("Antigua", m, ry + 16); cx.textAlign = "right"; cx.fillText("Livingston", m + w, ry + 16);
+  cx.textAlign = "left"; cx.globalAlpha = 0.9; cx.fillStyle = CYAN; cx.font = "700 11px ui-monospace,Menlo,monospace"; cx.fillText(p.name.toUpperCase(), m, ry + 34);
+  const cl = s.outcomes.filter(Boolean).length, n = s.outcomes.length; cx.textAlign = "right"; cx.fillStyle = CREAM; cx.font = "12px ui-monospace,Menlo,monospace";
+  cx.fillText(`${T.level} ${s.level.toFixed(2)} · ${T.okL} ${cl}/${n} · ${T.goal}`, VW - m, ry + 34);
+  for (let i = 0; i < 10; i++) { const o = s.outcomes[i]; cx.globalAlpha = o == null ? 0.25 : 1; cx.fillStyle = o == null ? CREAM : o ? GOLD : RED; cx.fillRect(VW - m - 10 * 9 + i * 9 - 4, ry + 42, 6, 6); }
+  const q = s.gates.find((x) => !x.done && s.y > x.y - g.zoneLen() - 1400);
+  if (q) { cx.globalAlpha = 1; cx.fillStyle = CREAM; cx.textAlign = "center"; cx.font = "italic 600 " + Math.max(18, Math.round(VW * 0.05)) + "px Georgia,serif"; cx.fillText(q.word.es + " → ?", VW / 2, VH - 22); }
+}
+
+function frame(now) {
+  if (!running) return;
+  const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+  const inp = auto ? D.autopilot(g) : { steer: (keys.ArrowRight || keys.R ? 1 : 0) - (keys.ArrowLeft || keys.L ? 1 : 0) + input.steer, hold: input.hold || !!keys[" "] || !!keys.ArrowDown };
+  g.__hold = inp.hold; const hb = document.getElementById("hold"); if (hb) hb.classList.toggle("on", !!inp.hold);
+  for (const e of g.step(dt, inp)) onEvent(e, now);
+  cx.setTransform(DPR, 0, 0, DPR, 0, 0); drawWorld(now); drawShips(now); drawHUD();
+  if (!g.state.done) requestAnimationFrame(frame);
+}
+
+function onEvent(e, now) {
+  if (e.type === "gate") pager.page({ from: "æ2 · Asimov " + e.braille, msg: T.gate(e.es), tier: "ae2", sticky: true });
+  else if (e.type === "sign") pager.sign(e.p);
+  else if (e.type === "right") { flash = { t: now, ok: true };
+    pager.receipt({ tier: "æ2", word: e.es, en: e.en, braille: e.braille, place: e.place, authority: "principal · human hold v|" }).then((r) => pager.page({ from: "v| · wætz", msg: T.right(r.uri, e.es, e.en), ms: 2200 })); }
+  else if (e.type === "wrong") { flash = { t: now, ok: false }; pager.page({ from: "wætz", msg: T.wrong(e.es, e.said, e.en), tier: "no", ms: 2400 }); }
+  else if (e.type === "missed") pager.page({ from: "HUMAN://ROOT", msg: T.missed(e.es, e.en), tier: "no", ms: 2200 });
+  else if (e.type === "link") pager.page({ from: ".llm", msg: T.link, tier: "no", ms: 1600 });
+  else if (e.type === "place") { const p = D.PLACES.find((x) => x.id === e.id); if (!g.state.at) pager.page({ from: "🛸 " + p.name, msg: T.place(p), ms: 2200 }); }
+  else if (e.type === "arrive") setTimeout(() => end(e), 900);
+}
+
+async function end(e) {
+  running = false; document.getElementById("pad").hidden = true; pager.clear();
+  await pager.receipt({ tier: "æ1", arrive: "livingston", seconds: e.t, right: e.right, wrong: e.wrong, missed: e.missed, link: e.broken, level: +e.level.toFixed(2), braille: D.agentBraille("duo") });
+  const rs = pager.receipts, lastR = rs[rs.length - 1];
+  document.getElementById("e1").textContent = T.e1(e.right, e.of);
+  document.getElementById("e2").textContent = T.e2(e.t.toFixed(1), e.wrong, e.missed, e.broken, e.level.toFixed(2));
+  document.getElementById("rl").innerHTML = rs.map((r) => `<li>${r.uri} · ${r.tier} · ${r.word ? r.word + " = " + r.en + " " + r.braille : r.arrive} · #${r.hash.slice(0, 8)}</li>`).join("");
+  document.getElementById("head").textContent = pager.ae;
+  document.getElementById("ver").href = pager.link(lastR);
+  document.getElementById("end").hidden = false;
+  window.__i.result = { right: e.right, wrong: e.wrong, missed: e.missed, broken: e.broken, level: e.level, receipts: rs.length, head: pager.ae };
+  if (window.PASSPORT) PASSPORT.stamp("duo", { result: { right: e.right, of: e.of, wrong: e.wrong, link: e.broken }, level: e.level, receipts: rs.length, head: pager.ae })
+    .then((s) => (window.__i.stamp = s)).catch((err) => (window.__i.stampError = String(err)));
+}
+
+function start() {
+  g = D.createGame({ seed: +(Q.get("seed") || 2027), tease });
+  window.__i = { g, pager, result: null };
+  document.getElementById("start").hidden = true; document.getElementById("end").hidden = true;
+  document.getElementById("pad").hidden = auto; running = true; last = 0;
+  pager.page({ from: "ORÆGN", msg: T.start, ms: 2400 });
+  requestAnimationFrame(frame);
+}
+document.getElementById("go").onclick = start;
+document.getElementById("again").onclick = () => location.reload();
+addEventListener("keydown", (e) => { keys[e.key] = true; if (e.key === " " || e.key.startsWith("Arrow")) e.preventDefault(); if (e.key === "Enter" && !running && !g) start(); });
+addEventListener("keyup", (e) => { keys[e.key] = false; });
+const press = (id, k) => { const b = document.getElementById(id); if (!b) return;
+  b.addEventListener("pointerdown", (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); k === "hold" ? (input.hold = true) : (keys[k] = true); });
+  for (const ev of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(ev, () => { k === "hold" ? (input.hold = false) : (keys[k] = false); }); };
+press("L", "L"); press("R", "R"); press("hold", "hold");
+if (window.GAEMR) { const setIn = (st, h) => { input.steer = st; input.hold = h; };
+  GAEMR.pad(document.getElementById("pad"), { onInput: setIn, labels: { v: "v| frena · firma" } });
+  GAEMR.listen({ id: "duo", set: setIn, onRemote: () => gmrFit() });
+  function gmrFit() { const pe = document.getElementById("pad"), H = document.documentElement, on = pe && !pe.hidden && H.dataset.gaemr !== "remote";
+    size(); const room = on ? innerHeight - 176 : innerHeight, sq = Math.max(200, Math.min(innerWidth, room));
+    VW = VH = sq; cv.width = sq * DPR; cv.height = sq * DPR; cv.style.width = cv.style.height = sq + "px"; cv.style.margin = "0 auto";
+    const strip = room - sq; H.style.setProperty("--gsq", sq + "px"); if (on && strip >= 84) H.dataset.gsq = "1"; else delete H.dataset.gsq; }
+  gmrFit();
+  new MutationObserver(gmrFit).observe(document.getElementById("pad"), { attributes: true, attributeFilter: ["hidden"] });
+  addEventListener("resize", () => setTimeout(gmrFit, 0)); }
+if (auto) start();
+</script>
+</body></html>
