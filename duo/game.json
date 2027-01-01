@@ -115,7 +115,7 @@
   "not_proven": "drawing, sound, phone feel; receipts are integrity, not signatures",
   "files": {
     "game.js": "641bf0acb4409aa02b853df856a27f4942e2502c25438e7c0d145fc6020a9d25",
-    "index.html": "413bf41473f6e3cd67c5088db55ae18f8112ac18f5ab10540e9ab4ea76846629",
+    "index.html": "38e459f29705864637d6a381740df2864b142a1ed419e608f4c12ace2e898abc",
     "paegr.js": "173d5cb6e620f1408a6bfb149e4420e8b76a5616691e6b9a1ef7df4ffa92b18b",
     "tests/test.js": "7dcdff871a0c72b6b4a3bbefb8e28c33c93898cb32b6204b11b72d3ccb27a898",
     "sat/index.json": "3c8cb8832f1cf17243b5f8cc33999a987e2996db2cd9eb55f95fea36398b813a",
@@ -124,6 +124,13 @@
     "sat/zacapa.jpg": "2ef62250b41235eb112da769471a50ea29b3e965ab20315cf00a92144be0edf4",
     "sat/quirigua.jpg": "9abc8d6dd62b2772b144be4ac75eff004703f1f7c51b7cfe2db42b4cfe15a6b0",
     "sat/livingston.jpg": "35b3e3a94c0af7283358442382e19bd88ac60e40c47835aa08513dad724e9fd6",
-    "terreno3d.js": "4c36ae70047e13302c6c0b69c55d057809cb714dc8618617d6103eda2ffb698d"
+    "terreno3d.js": "4c36ae70047e13302c6c0b69c55d057809cb714dc8618617d6103eda2ffb698d",
+    "tests/golden.json": "4e85f0fc583e70bb948736cea171c42a392ce47a9fd6a6f61126dc009a59c1d9",
+    "sat/antigua-z.png": "bf50e958a758acc95aa8f8d7fbf3f0cd10cda91ba4de0da06ce3a2d9de0465c6",
+    "sat/atitlan-z.png": "e75df508805667d24f3113daec79e2ce63698f5ce81900959db138d2dfdb35b3",
+    "sat/zacapa-z.png": "0080cbb2085426009f8061f96e95419e7d7b0bb3a0a3794aded5981003e0b987",
+    "sat/quirigua-z.png": "952a90ec6a3a279ef3936801f088a5ff46b46d561565febefc75d26540b9cb36",
+    "sat/livingston-z.png": "88d6c3597df3c90c74e45e218754b6dab358d87d66f81a25b6fe411ced69cd02",
+    "tools/manifest.js": "e50c33650034614f5afac28757924d323ff9c62f904c40b1cfbca8907af1abec"
   }
 }
