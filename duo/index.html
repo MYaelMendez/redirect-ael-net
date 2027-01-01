@@ -40,6 +40,7 @@ ul.r{list-style:none;padding:0;margin:0;font:12px/1.6 ui-monospace,Menlo,monospa
   <h1>DÚO<b>🛸</b></h1>
   <p id="s1"></p><p id="s2"><i></i></p>
   <button class="btn" id="go"></button>
+  <button class="btn ghost" id="satb" type="button"></button>
   <a class="btn ghost" id="home" href="https://xn--l-3fa.net/">🛩️ ORÆGN</a>
   <small>ORÆGN · æ:///duo · #opensourceware</small>
 </div>
@@ -62,14 +63,14 @@ const T = EN ? {
   gate: (es) => `${es} → ?\nfly into the English word, slow, hold v|`, right: (u, es, en) => `${u}\nv| ${es} = ${en} ✓`, wrong: (es, said, en) => `${es} ≠ ${said}\nit was ${en}`,
   missed: (es, en) => `No signature · ${es} = ${en}`, link: "Link stretched · stay near Asimov", place: (p) => `${p.name}\n${p.en}`,
   e1: (r, n) => `${r} of ${n} words signed right`, e2: (t, w, m, b, l) => `${t} s · wrong ${w} · missed ${m} · link ${b ? "✗ " + b : "✓"} · level ${l}`,
-  ver: "Verify last receipt", again: "Fly again", start: "ORÆGN · DÚO🛸\nAntigua → Livingston", level: "level", okL: "right", goal: "goal 80%", agent: "agent · braille", you: "you · English"
+  ver: "Verify last receipt", again: "Fly again", start: "ORÆGN · DÚO🛸\nAntigua → Livingston", level: "level", okL: "right", goal: "goal 80%", agent: "agent · braille", you: "you · English", satOn: "🛰️ Satellite view", satOff: "✏️ Line view", satLesson: (m) => `🛰️ Sentinel-2 · ${m.datetime.slice(0, 10)} · clouds ${m.cloud}%\neach pixel is 10 m · relief ${m.z_min_m}–${m.z_max_m} m (Copernicus 30 m)`
 } : {
   s1: "Dos platillos unidos por .llm cruzan Guatemala, de Antigua al Caribe. wætz pilotea el tuyo y te enseña inglés y computación. Asimov pilotea el del agente y habla braille: los bytes que escriben los agentes, a la vista.",
   s2: "Aparece una palabra en español. Entra por la puerta en inglés que significa lo mismo, frena y mantén v| para firmar. No te alejes de Asimov.", go: "Volar juntos",
   gate: (es) => `${es} → ?\nentra por la palabra en inglés, frena, mantén v|`, right: (u, es, en) => `${u}\nv| ${es} = ${en} ✓`, wrong: (es, said, en) => `${es} ≠ ${said}\nera ${en}`,
   missed: (es, en) => `Sin firma · ${es} = ${en}`, link: "Enlace estirado · no te alejes de Asimov", place: (p) => `${p.name}\n${p.es}`,
   e1: (r, n) => `${r} de ${n} palabras firmadas bien`, e2: (t, w, m, b, l) => `${t} s · errores ${w} · sin firma ${m} · enlace ${b ? "✗ " + b : "✓"} · nivel ${l}`,
-  ver: "Verificar último recibo", again: "Volar otra vez", start: "ORÆGN · DÚO🛸\nAntigua → Livingston", level: "nivel", okL: "bien", goal: "meta 80%", agent: "agente · braille", you: "tú · inglés"
+  ver: "Verificar último recibo", again: "Volar otra vez", start: "ORÆGN · DÚO🛸\nAntigua → Livingston", level: "nivel", okL: "bien", goal: "meta 80%", agent: "agente · braille", you: "tú · inglés", satOn: "🛰️ Vista satélite", satOff: "✏️ Vista de línea", satLesson: (m) => `🛰️ Sentinel-2 · ${m.datetime.slice(0, 10)} · nubes ${m.cloud}%\ncada píxel mide 10 m · relieve ${m.z_min_m}–${m.z_max_m} m (Copernicus 30 m)`
 };
 document.documentElement.lang = EN ? "en" : "es";
 for (const k of ["s1", "go", "ver", "again"]) document.getElementById(k).textContent = T[k];
@@ -91,6 +92,24 @@ const SX = (wx) => VW / 2 + wx * K(), SY = (wy) => SHIPY() - (wy - g.state.y) * 
 const hash = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
 const placeAt = (y) => D.PLACES[Math.max(0, Math.min(4, Math.floor((y / D.GAP - 0.5) / 2)))];
 
+// 🛰️ satellite mode: real Sentinel-2 true color + Copernicus DEM relief, baked per place (sat/bake.py). Rules never read it.
+let SAT = Q.get("sat") === "1" || (Q.get("sat") !== "0" && (() => { try { return localStorage.getItem("oraegn.sat") === "1"; } catch (e) { return false; } })());
+const satImg = {}, satZ = {}, satMeta = {};
+fetch("sat/index.json").then((r) => r.json()).then((idx) => { for (const id in idx) { satMeta[id] = idx[id];
+  const im = new Image(); im.src = "sat/" + id + ".jpg"; satImg[id] = im;
+  const zi = new Image(); zi.onload = () => { try { const c = document.createElement("canvas"); c.width = zi.width; c.height = zi.height; const x = c.getContext("2d"); x.drawImage(zi, 0, 0); satZ[id] = { d: x.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height }; } catch (e) {} }; zi.src = "sat/" + id + "-z.png"; } }).catch(() => {});
+const placeSpan = (id) => { const i = D.PLACES.findIndex((p) => p.id === id); return [D.GAP * (2 * i + 0.5), D.GAP * (2 * i + 2.5)]; };
+// the ground is far below, so it scrolls slower than the gates (parallax): each place's picture passes once, square, never stretched
+function satFrame(id, wy) { const [a, b] = placeSpan(id), f = Math.max(0, Math.min(1, (wy - a) / (b - a))), Wd = VW * 1.8;
+  return { f, Wd, x0: VW / 2 - Wd / 2 - g.state.x * K() * 0.3, y0: VH - Wd + f * (Wd - VH) }; }
+function satZAt(id) { const z = satZ[id], m = satMeta[id]; if (!z || !m) return null; const F = satFrame(id, g.state.y);
+  const u = (SX(g.state.x) - F.x0) / F.Wd, v = (SHIPY() - F.y0) / F.Wd;
+  const px = Math.max(0, Math.min(z.w - 1, Math.round(u * (z.w - 1)))), py = Math.max(0, Math.min(z.h - 1, Math.round(v * (z.h - 1)))); return Math.round(z.d[(py * z.w + px) * 4] / 255 * Math.max(0, m.z_max_m)); }
+function drawSat(p) { if (!SAT) return false; const i = D.PLACES.findIndex((q) => q.id === p.id), im = satImg[p.id]; if (!im || !im.complete || !im.naturalWidth) return false;
+  const F = satFrame(p.id, g.state.y); cx.globalAlpha = 1; cx.drawImage(im, F.x0, F.y0, F.Wd, F.Wd);
+  const nx = D.PLACES[i + 1], nim = nx && satImg[nx.id];
+  if (nim && nim.complete && nim.naturalWidth && F.f > 0.9) { const G = satFrame(nx.id, placeSpan(nx.id)[0]); cx.globalAlpha = (F.f - 0.9) / 0.1; cx.drawImage(nim, G.x0, G.y0, G.Wd, G.Wd); }
+  cx.globalAlpha = 1; cx.fillStyle = "rgba(14,14,12,.34)"; cx.fillRect(0, 0, VW, VH); return true; }
 function scenery(p, x, y, k, side, i) { line(1.5, CREAM, 0.5); cx.beginPath();
   if (p.id === "antigua") { if (i % 3 === 0) { cx.moveTo(x - 90 * k, y + 40 * k); cx.lineTo(x, y - 90 * k); cx.lineTo(x + 90 * k, y + 40 * k); }   // Volcán de Agua
     else { cx.rect(x - 60 * k, y - 20 * k, 120 * k, 60 * k); cx.moveTo(x - 30 * k, y + 40 * k); cx.arc(x, y + 40 * k, 30 * k, Math.PI, 0); cx.moveTo(x, y - 20 * k); cx.lineTo(x, y - 50 * k); cx.rect(x - 10 * k, y - 60 * k, 20 * k, 16 * k); } }  // the arch and its clock
@@ -103,14 +122,15 @@ function scenery(p, x, y, k, side, i) { line(1.5, CREAM, 0.5); cx.beginPath();
 function drawWorld(t) {
   const s = g.state, p = placeAt(s.y);
   cx.globalAlpha = 1; cx.fillStyle = p.id === "atitlan" || p.id === "livingston" ? WATER : INK; cx.fillRect(0, 0, VW, VH);
+  const satOn = drawSat(p);
   // flight corridor
   line(2, GOLD, 0.9); for (const side of [-1, 1]) { cx.beginPath(); cx.moveTo(SX(side * (D.HALF + 60)), 0); cx.lineTo(SX(side * (D.HALF + 60)), VH); cx.stroke(); }
   // water streaks or ground dots
-  const y0 = Math.floor(WY(VH) / 180) * 180; line(1, CREAM, 0.15); cx.beginPath();
+  const y0 = Math.floor(WY(VH) / 180) * 180; line(1, CREAM, satOn ? 0 : 0.15); cx.beginPath();
   for (let wy = y0; wy < WY(0); wy += 180) for (let j = 0; j < 5; j++) { const h = hash(wy * 0.01 + j), xx = SX((h - 0.5) * D.HALF * 1.9), yy = SY(wy); cx.moveTo(xx, yy); cx.lineTo(xx + 14, yy); }
   cx.stroke();
   // scenery on both sides
-  for (let wy = Math.floor(WY(VH + 200) / 900) * 900; wy < WY(-200); wy += 900) { const i = Math.round(wy / 900), side = i % 2 ? 1 : -1, pp = placeAt(wy);
+  if (!satOn) for (let wy = Math.floor(WY(VH + 200) / 900) * 900; wy < WY(-200); wy += 900) { const i = Math.round(wy / 900), side = i % 2 ? 1 : -1, pp = placeAt(wy);
     scenery(pp, SX(side * (D.HALF + 60)) + side * Math.min(80, (VW - SX(D.HALF + 60)) / 2 + 20), SY(wy), K() * 1.6, side, i); }
   // the Asimov path: a faint cyan trail
   line(1, CYAN, 0.25); cx.setLineDash([4, 10]); cx.beginPath(); for (let sy = 0; sy <= VH; sy += 10) { const x = SX(D.agentX(WY(sy))); sy ? cx.lineTo(x, sy) : cx.moveTo(x, sy); } cx.stroke(); cx.setLineDash([]);
@@ -164,6 +184,9 @@ function drawHUD() {
   for (const q of s.gates) { const px = m + w * q.y / D.L; cx.globalAlpha = 1; cx.fillStyle = !q.done ? INK : q.signed === q.right ? GREEN : RED; cx.strokeStyle = GOLD; cx.beginPath(); cx.rect(px - 3.5, ry - 3.5, 7, 7); cx.fill(); cx.stroke(); }
   cx.fillStyle = CREAM; cx.globalAlpha = 0.6; cx.font = "italic 11px Georgia,serif"; cx.textAlign = "left"; cx.fillText("Antigua", m, ry + 16); cx.textAlign = "right"; cx.fillText("Livingston", m + w, ry + 16);
   cx.textAlign = "left"; cx.globalAlpha = 0.9; cx.fillStyle = CYAN; cx.font = "700 11px ui-monospace,Menlo,monospace"; cx.fillText(p.name.toUpperCase(), m, ry + 34);
+  if (SAT && satMeta[p.id]) { const z = satZAt(p.id); cx.globalAlpha = 0.95; cx.fillStyle = CREAM; cx.font = "11px ui-monospace,Menlo,monospace";
+    cx.fillText(`🛰️ ${satMeta[p.id].datetime.slice(0, 10)} · ${z == null ? "" : "z " + z.toLocaleString("es") + " m"}`, m, ry + 50);
+    cx.globalAlpha = 0.55; cx.font = "9px ui-monospace,Menlo,monospace"; cx.fillText("Copernicus Sentinel-2 · Copernicus DEM", m, VH - 6); }
   const cl = s.outcomes.filter(Boolean).length, n = s.outcomes.length; cx.textAlign = "right"; cx.fillStyle = CREAM; cx.font = "12px ui-monospace,Menlo,monospace";
   cx.fillText(`${T.level} ${s.level.toFixed(2)} · ${T.okL} ${cl}/${n} · ${T.goal}`, VW - m, ry + 34);
   for (let i = 0; i < 10; i++) { const o = s.outcomes[i]; cx.globalAlpha = o == null ? 0.25 : 1; cx.fillStyle = o == null ? CREAM : o ? GOLD : RED; cx.fillRect(VW - m - 10 * 9 + i * 9 - 4, ry + 42, 6, 6); }
@@ -190,7 +213,7 @@ function onEvent(e, now) {
   else if (e.type === "wrong") { flash = { t: now, ok: false }; pager.page({ from: "wætz", msg: T.wrong(e.es, e.said, e.en), tier: "no", ms: 2400 }); }
   else if (e.type === "missed") pager.page({ from: "HUMAN://ROOT", msg: T.missed(e.es, e.en), tier: "no", ms: 2200 });
   else if (e.type === "link") pager.page({ from: ".llm", msg: T.link, tier: "no", ms: 1600 });
-  else if (e.type === "place") { const p = D.PLACES.find((x) => x.id === e.id); if (!g.state.at) pager.page({ from: "🛸 " + p.name, msg: T.place(p), ms: 2200 }); }
+  else if (e.type === "place") { const p = D.PLACES.find((x) => x.id === e.id); if (!g.state.at) pager.page({ from: (SAT ? "🛰️ wætz · " : "🛸 ") + p.name, msg: SAT && satMeta[p.id] ? T.satLesson(satMeta[p.id]) : T.place(p), ms: SAT ? 3600 : 2200 }); }
   else if (e.type === "arrive") setTimeout(() => end(e), 900);
 }
 
@@ -201,7 +224,7 @@ async function end(e) {
   document.getElementById("e1").textContent = T.e1(e.right, e.of);
   document.getElementById("e2").textContent = T.e2(e.t.toFixed(1), e.wrong, e.missed, e.broken, e.level.toFixed(2));
   document.getElementById("rl").innerHTML = rs.map((r) => `<li>${r.uri} · ${r.tier} · ${r.word ? r.word + " = " + r.en + " " + r.braille : r.arrive} · #${r.hash.slice(0, 8)}</li>`).join("");
-  document.getElementById("head").textContent = pager.ae;
+  document.getElementById("head").textContent = pager.ae + (SAT ? " · Contains modified Copernicus Sentinel data 2026 · Copernicus DEM GLO-30" : "");
   document.getElementById("ver").href = pager.link(lastR);
   document.getElementById("end").hidden = false;
   window.__i.result = { right: e.right, wrong: e.wrong, missed: e.missed, broken: e.broken, level: e.level, receipts: rs.length, head: pager.ae };
@@ -219,6 +242,8 @@ function start() {
   requestAnimationFrame(frame);
 }
 document.getElementById("go").onclick = start;
+const satB = document.getElementById("satb"); const satLabel = () => { satB.textContent = SAT ? T.satOff : T.satOn; };
+satLabel(); satB.onclick = () => { SAT = !SAT; try { localStorage.setItem("oraegn.sat", SAT ? "1" : "0"); } catch (e) {} satLabel(); };
 document.getElementById("again").onclick = () => location.reload();
 addEventListener("keydown", (e) => { keys[e.key] = true; if (e.key === " " || e.key.startsWith("Arrow")) e.preventDefault(); if (e.key === "Enter" && !running && !g) start(); });
 addEventListener("keyup", (e) => { keys[e.key] = false; });
