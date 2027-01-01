@@ -1,0 +1,281 @@
+<!doctype html>
+<!-- MOTAGUA⏳ · GÆMR door 5 · MIT © 2027 Yæl Méndez · L:// Instituto Luterano Latinoamericano · #opensourceware
+     Rules: game.js (tested in node). Pager + receipts: paegr.js 0.3.0 (the chassis, loaded, not pasted).
+     This file only draws and listens. Many agents. One principal. -->
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>MOTAGUA⏳ · ORÆGN</title>
+<meta name="description" content="El platillo de Zacapa viaja en el tiempo sobre la falla del Motagua: cristaliza jade con v| en el Cretácico y baja el río hasta Estanzuela entre perezosos gigantes.">
+<meta name="theme-color" content="#0E0E0C">
+<link rel="canonical" href="https://xn--l-3fa.net/motagua/">
+<meta property="og:type" content="website"><meta property="og:url" content="https://xn--l-3fa.net/motagua/">
+<meta property="og:title" content="MOTAGUA⏳ · ORÆGN · El río del tiempo">
+<meta property="og:description" content="Del jade de la Sierra de las Minas a los perezosos gigantes de Estanzuela. #opensourceware">
+<style>
+html,body{margin:0;height:100%;background:#0E0E0C;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{display:block;width:100vw;height:100dvh}
+.ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#F2E8CF;
+ font-family:"Libre Caslon Text","EB Garamond",Georgia,serif;text-align:center;padding:28px;background:#0E0E0Cdd}
+.ui h1{font-weight:600;font-size:clamp(40px,12vw,76px);margin:0;letter-spacing:.02em}
+.ui h1 b{color:#E8B53A;font-weight:600}
+.ui p{margin:0;max-width:30ch;font-size:17px;line-height:1.45;opacity:.9}
+.ui i{color:#E8B53A}
+.ui small{opacity:.6;font-size:12px;font-family:ui-monospace,Menlo,monospace;max-width:36ch;overflow-wrap:anywhere}
+.btn{font:600 18px Georgia,serif;color:#0E0E0C;background:#E8B53A;border:0;border-radius:40px;padding:14px 34px;cursor:pointer}
+.ghost{background:transparent;color:#E8B53A;border:1px solid #E8B53A;text-decoration:none}
+.pad{position:fixed;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:18px;z-index:5}
+.pad button{width:64px;height:64px;border-radius:50%;border:1.5px solid #F2E8CF88;background:#0E0E0C99;color:#F2E8CF;font:600 22px Georgia,serif}
+.pad #hold{width:88px;height:88px;border-color:#E8B53A;color:#E8B53A;font:700 26px ui-monospace,Menlo,monospace}
+.pad #hold.on{background:#E8B53A;color:#0E0E0C}
+html[data-gsq][data-gsq] .paegr{top:calc(var(--gsq) + 6px)!important;bottom:auto!important}html,body{background:#0E0E0C}
+.pad{height:150px;left:12px;right:12px;display:block}.pad .gmr button.hand{width:auto;height:auto;border-radius:10px;font:600 12px ui-monospace,Menlo,monospace;color:#E8B53A;background:none;border:1px solid rgba(232,181,58,.6);padding:2px 7px}.pad .gmr button.tilt{width:auto;height:auto;border-radius:12px;font:16px system-ui;color:#E8B53A;border-color:rgba(232,181,58,.6);background:none}.pad .gmr button.tilt.on{background:#00f3ff;color:#0E0E0C}.pad .gmr .z{background:rgba(14,14,12,.94)}.pad .gmr #hold{width:min(96px,58%);height:auto}html:not([data-gaemr=remote]) .paegr{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 164px)!important}.pad[hidden]{display:none}html[data-gaemr=remote] .pad{display:none!important}
+
+.paegr{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 104px)!important}
+ul.r{list-style:none;padding:0;margin:0;font:12px/1.6 ui-monospace,Menlo,monospace;text-align:left;max-height:34vh;overflow:auto}
+[hidden]{display:none!important}
+</style></head><body>
+<canvas id="c"></canvas>
+<div class="pad" id="pad" hidden><button id="L" aria-label="izquierda">◀</button><button id="hold" aria-label="v| frena y firma">v|</button><button id="R" aria-label="derecha">▶</button></div>
+<div class="ui" id="start">
+  <h1>MOTAGUA<b>⏳</b></h1>
+  <p id="s1"></p><p id="s2"><i></i></p>
+  <button class="btn" id="go"></button>
+  <a class="btn ghost" id="home" href="https://xn--l-3fa.net/">🛩️ ORÆGN</a>
+  <small>ORÆGN · æ:///motagua · #opensourceware</small>
+</div>
+<div class="ui" id="end" hidden>
+  <h1 id="e1"></h1><p id="e2"></p><ul class="r" id="rl"></ul><small id="head"></small>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><a class="btn ghost" id="ver" target="_blank" rel="noopener"></a><button class="btn" id="again"></button><a class="btn ghost" href="https://xn--l-3fa.net/">🛩️ ORÆGN</a></div>
+</div>
+<script src="../gaemr.js"></script>
+<script src="paegr.js"></script>
+<script src="game.js"></script>
+<script src="../passport.js"></script>
+<script>
+"use strict";
+const Q = new URLSearchParams(location.search);
+const EN = Q.get("lang") === "en" || (!Q.get("lang") && /^en/.test(navigator.language || ""));
+const T = EN ? {
+  s1: "The Zacapa saucer is a time machine. Start 95 million years ago under the Sierra de las Minas, where jade is born, then ride the Motagua to Estanzuela among giant sloths.",
+  s2: "v| slows. Over a glowing vein, v| makes jade. Near animals, go slow.", go: "Travel",
+  stop1: (n) => `${n}\nhover over the glow, slow, hold v|`, stop2: (n) => `Land at ${n}\nover the circle, slow, hold v|`,
+  jade: (u, n, k) => `${u}\nv| jade · ${n} · ${k} of 3`, landed: (u) => `${u}\nv| landed · Estanzuela`, missed: "No signature, no jade.",
+  era0: "⏳ The fault moves. The jade rises.\n95 million years pass.", era2: "Late Pleistocene · Motagua\ngiant sloths nearby",
+  animal: (a) => `${a.name} · ${a.en}\nmax 40% speed`, animalOut: "Past them. Full speed.", care: "Too fast near the animals", hit: (l) => `Bump · it eases · level ${l}`,
+  e1: (j, l) => `${j} of 3 jade veins · ${l ? "landed at Estanzuela" : "no landing"}`, e2: (t, c, n, k, l) => `${t} s · ${c} of ${n} clean · animals ${k ? "✗ " + k : "✓"} · level ${l}`,
+  ver: "Verify last receipt", again: "Travel again", start: "ORÆGN · MOTAGUA⏳\nSierra de las Minas → Estanzuela", level: "level", clean: "clean", goal: "goal 80%",
+  era1L: "CRETACEOUS · ~95 million years ago", era2L: "LATE PLEISTOCENE", dino: "dinosaurs of the era (none found in Guatemala yet)", today: "TODAY", museum: "MUSEUM"
+} : {
+  s1: "El platillo de Zacapa es una máquina del tiempo. Empieza hace 95 millones de años bajo la Sierra de las Minas, donde nace el jade, y baja el Motagua hasta Estanzuela entre perezosos gigantes.",
+  s2: "v| frena. Sobre una veta que brilla, v| hace jade. Cerca de los animales, despacio.", go: "Viajar",
+  stop1: (n) => `${n}\nsobre el brillo, despacio, mantén v|`, stop2: (n) => `Aterriza en ${n}\nsobre el círculo, despacio, mantén v|`,
+  jade: (u, n, k) => `${u}\nv| jade · ${n} · ${k} de 3`, landed: (u) => `${u}\nv| aterrizado · Estanzuela`, missed: "Sin firma, sin jade.",
+  era0: "⏳ La falla se mueve. El jade sube.\nPasan 95 millones de años.", era2: "Pleistoceno tardío · Motagua\nhay perezosos gigantes cerca",
+  animal: (a) => `${a.name} · ${a.es}\nmáximo 40% de velocidad`, animalOut: "Ya pasaste. Velocidad libre.", care: "Demasiado rápido cerca de los animales", hit: (l) => `Golpe · se calma · nivel ${l}`,
+  e1: (j, l) => `${j} de 3 vetas de jade · ${l ? "aterrizaste en Estanzuela" : "sin aterrizaje"}`, e2: (t, c, n, k, l) => `${t} s · ${c} de ${n} limpios · animales ${k ? "✗ " + k : "✓"} · nivel ${l}`,
+  ver: "Verificar último recibo", again: "Viajar otra vez", start: "ORÆGN · MOTAGUA⏳\nSierra de las Minas → Estanzuela", level: "nivel", clean: "limpios", goal: "meta 80%",
+  era1L: "CRETÁCICO · hace ~95 millones de años", era2L: "PLEISTOCENO TARDÍO", dino: "dinosaurios de la época (aún sin fósiles en Guatemala)", today: "HOY", museum: "MUSEO"
+};
+document.documentElement.lang = EN ? "en" : "es";
+for (const k of ["s1", "go", "ver", "again"]) document.getElementById(k).textContent = T[k];
+document.querySelector("#s2 i").textContent = T.s2;
+
+const GOLD = "#E8B53A", CREAM = "#F2E8CF", INK = "#0E0E0C", CYAN = "#00f3ff", RED = "#ff5a4a", GREEN = "#3DDC84", JADE = "#2fd18a", ROCK = "#151014", WATER = "#0b1416", MAGMA = "#ff8a3d";
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const cv = document.getElementById("c"), cx = cv.getContext("2d");
+let DPR = 1, VW = 0, VH = 0;
+function size() { DPR = Math.min(2, devicePixelRatio || 1); VW = innerWidth; VH = innerHeight; cv.width = VW * DPR; cv.height = VH * DPR; }
+addEventListener("resize", size); size();
+
+const pager = PAEGR.create({ space: "motagua", genesis: "MOTAGUA⏳ · GENESIS · HUMAN://ROOT · Sierra de las Minas", beep: !Q.has("mute") });
+let g = null, last = 0, input = { steer: 0, hold: false }, keys = {}, auto = Q.get("auto") === "1", running = false, camX = 0, jumpT = 0;
+const tease = Q.get("tease") || null, M = MOTAGUA;
+const K = () => Math.min(VW, 520) / 1900, SHIPY = () => VH * 0.72;
+function line(w = 1.6, c = GOLD, a = 1) { cx.lineWidth = w; cx.strokeStyle = c; cx.globalAlpha = a; cx.lineCap = "round"; cx.lineJoin = "round"; }
+const SX = (wx) => VW / 2 + (wx - camX) * K(), SY = (wy) => SHIPY() - (wy - g.state.y) * K(), WY = (sy) => g.state.y + (SHIPY() - sy) / K();
+const hash = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+
+function drawDino(x, y, k, kind) { line(1.5, CREAM, 0.55); cx.beginPath();
+  if (kind) { cx.ellipse(x, y, 60 * k, 24 * k, 0, 0, 7); cx.moveTo(x + 50 * k, y - 10 * k); cx.quadraticCurveTo(x + 90 * k, y - 80 * k, x + 120 * k, y - 90 * k);
+    cx.moveTo(x - 55 * k, y); cx.quadraticCurveTo(x - 110 * k, y + 10 * k, x - 140 * k, y + 30 * k);
+    for (const q of [-30, -10, 20, 40]) { cx.moveTo(x + q * k, y + 18 * k); cx.lineTo(x + q * k, y + 50 * k); } }
+  else { cx.moveTo(x - 60 * k, y + 10 * k); cx.quadraticCurveTo(x, y - 30 * k, x + 40 * k, y - 20 * k); cx.lineTo(x + 70 * k, y - 35 * k); cx.lineTo(x + 75 * k, y - 20 * k);
+    cx.moveTo(x, y - 5 * k); cx.lineTo(x - 10 * k, y + 40 * k); cx.moveTo(x + 20 * k, y - 10 * k); cx.lineTo(x + 25 * k, y + 40 * k); }
+  cx.stroke(); }
+function drawAnimal(a, x, y, k) { line(1.6, CREAM, 0.85); cx.beginPath();
+  if (a.id === "perezoso") { cx.ellipse(x, y - 40 * k, 30 * k, 60 * k, 0, 0, 7); cx.moveTo(x, y - 100 * k); cx.arc(x, y - 115 * k, 16 * k, 0, 7);
+    cx.moveTo(x + 25 * k, y - 70 * k); cx.lineTo(x + 60 * k, y - 120 * k); cx.moveTo(x - 20 * k, y + 15 * k); cx.lineTo(x - 25 * k, y + 40 * k); cx.moveTo(x + 20 * k, y + 15 * k); cx.lineTo(x + 25 * k, y + 40 * k); }
+  else if (a.id === "mastodonte") { cx.ellipse(x, y - 30 * k, 70 * k, 40 * k, 0, 0, 7); cx.moveTo(x + 65 * k, y - 45 * k); cx.arc(x + 85 * k, y - 50 * k, 22 * k, 0, 7);
+    cx.moveTo(x + 100 * k, y - 40 * k); cx.quadraticCurveTo(x + 115 * k, y, x + 100 * k, y + 20 * k); cx.moveTo(x + 95 * k, y - 35 * k); cx.quadraticCurveTo(x + 130 * k, y - 20 * k, x + 125 * k, y - 45 * k);
+    for (const q of [-45, -15, 20, 45]) { cx.moveTo(x + q * k, y + 5 * k); cx.lineTo(x + q * k, y + 40 * k); } }
+  else { cx.arc(x, y, 60 * k, Math.PI, 0); cx.lineTo(x - 60 * k, y); for (let q = -2; q <= 2; q++) { cx.moveTo(x + q * 22 * k, y); cx.lineTo(x + q * 18 * k, y - 50 * k); }
+    cx.moveTo(x + 60 * k, y - 10 * k); cx.arc(x + 72 * k, y - 10 * k, 12 * k, 0, 7); cx.moveTo(x - 60 * k, y - 5 * k); cx.lineTo(x - 95 * k, y + 5 * k); }
+  cx.stroke(); cx.globalAlpha = 0.9; cx.fillStyle = CREAM; cx.font = "italic 11px Georgia,serif"; cx.textAlign = "center"; cx.fillText(a.name, x, y + 58 * k + 8); }
+
+function drawWorld(t) {
+  const s = g.state, era = M.eraOf(s.y);
+  cx.globalAlpha = 1; cx.fillStyle = era === 1 ? ROCK : INK; cx.fillRect(0, 0, VW, VH);
+  // the way: a crack of hot fluid (Era 1) or the river (Era 2)
+  cx.beginPath();
+  for (let sy = -10; sy <= VH + 10; sy += 8) { const wy = WY(sy); sy < 0 ? cx.moveTo(SX(M.center(wy) - M.width(wy) / 2), sy) : cx.lineTo(SX(M.center(wy) - M.width(wy) / 2), sy); }
+  for (let sy = VH + 10; sy >= -10; sy -= 8) { const wy = WY(sy); cx.lineTo(SX(M.center(wy) + M.width(wy) / 2), sy); }
+  const grd = cx.createLinearGradient(0, 0, 0, VH);
+  if (era === 1) { grd.addColorStop(0, "#2a1408"); grd.addColorStop(1, "#1a0b06"); } else { grd.addColorStop(0, WATER); grd.addColorStop(1, WATER); }
+  cx.fillStyle = grd; cx.fill();
+  // flow streaks
+  const y0 = Math.floor(WY(VH) / 160) * 160;
+  line(1, era === 1 ? MAGMA : CREAM, era === 1 ? 0.35 : 0.18); cx.beginPath();
+  for (let wy = y0; wy < WY(0); wy += 160) for (let j = 0; j < 4; j++) { const h = hash(wy * 0.01 + j), w = M.width(wy);
+    const wx = M.center(wy) + (h - 0.5) * w * 0.85, off = RM ? 0 : (t / 1000 * 60 + h * 300) % 160, yy = SY(wy + off);
+    cx.moveTo(SX(wx), yy); cx.lineTo(SX(wx), yy + 10 + h * 10); }
+  cx.stroke();
+  // walls: serpentinite hatching (Era 1) / green banks (Era 2)
+  for (const side of [-1, 1]) { line(2, GOLD, 0.95); cx.beginPath();
+    for (let sy = -10; sy <= VH + 10; sy += 6) { const wy = WY(sy), x = SX(M.center(wy) + side * M.width(wy) / 2); sy < 0 ? cx.moveTo(x, sy) : cx.lineTo(x, sy); } cx.stroke();
+    line(1.1, era === 1 ? "#5f8f6a" : GREEN, era === 1 ? 0.5 : 0.45); cx.beginPath();
+    for (let wy = y0; wy < WY(0); wy += 140) { const h = hash(wy * 0.013 + side), x = SX(M.center(wy) + side * (M.width(wy) / 2 + 60 + h * 240)), y = SY(wy);
+      if (M.eraOf(wy) === 1) { cx.moveTo(x - 14, y + 6); cx.lineTo(x + 14, y - 6); cx.moveTo(x - 8, y + 12); cx.lineTo(x + 18, y); }
+      else { cx.moveTo(x - 6, y); cx.lineTo(x, y - 9); cx.lineTo(x + 6, y); cx.moveTo(x, y - 9); cx.lineTo(x, y + 4); } } cx.stroke(); }
+  // dinosaurs on the surface, far to the sides (Era 1 only)
+  for (let i = 0; i < 14; i++) { const wy = (i + 0.5) * M.JUMP.from * M.L / 14, y = SY(wy); if (y < -120 || y > VH + 120) continue;
+    const side = i % 2 ? 1 : -1, x = Math.max(70, Math.min(VW - 70, SX(M.center(wy) + side * (M.width(wy) / 2 + 190)))); drawDino(x, y, K() * 2.6, i % 3 === 0);
+    if (i === 1) { cx.globalAlpha = 0.6; cx.fillStyle = CREAM; cx.font = "italic 10px Georgia,serif"; cx.textAlign = side > 0 ? "right" : "left"; cx.fillText(T.dino, side > 0 ? VW - 8 : 8, y + 70 * K()); } }
+  // waterfalls and streams (Era 2)
+  for (const f of [0.51, 0.64, 0.76, 0.87]) { const wy = f * M.L, y = SY(wy); if (y < -60 || y > VH + 60) continue; const c = M.center(wy), w = M.width(wy);
+    line(1.4, CREAM, 0.7); cx.beginPath(); for (let q = 0; q < 14; q++) { const qx = SX(c - w / 2 + (q + 0.5) * w / 14), o = RM ? 0 : (t / 90 + q * 7) % 18; cx.moveTo(qx, y - 14 + o * 0.3); cx.lineTo(qx, y + 6 + o * 0.6); } cx.stroke();
+    line(1.2, "#5fb3c9", 0.7); cx.beginPath(); cx.moveTo(SX(c + w / 2), y + 30); cx.quadraticCurveTo(SX(c + w / 2 + 300), y + 80, SX(c + w / 2 + 600), y + 20); cx.stroke(); }
+  // animal zones
+  for (const a of M.ANIMALS) { for (const zf of [a.from, a.to]) { const zy = zf * M.L, y = SY(zy); if (y < -20 || y > VH + 20) continue; const c = M.center(zy), w = M.width(zy);
+      line(1.4, CYAN, 0.8); cx.setLineDash([6, 8]); cx.beginPath(); cx.moveTo(SX(c - w / 2), y); cx.lineTo(SX(c + w / 2), y); cx.stroke(); cx.setLineDash([]); }
+    for (let i = 0; i < 2; i++) { const wy = (a.from + (i + 0.5) * (a.to - a.from) / 2) * M.L, y = SY(wy); if (y < -150 || y > VH + 150) continue;
+      const side = i ? 1 : -1; drawAnimal(a, Math.max(60, Math.min(VW - 60, SX(M.center(wy) + side * (M.width(wy) / 2 + 190)))), y, K() * 2.6); } }
+  // stops: glowing veins, the landing circle, the museum
+  for (const d of s.stops) { if (d.start) continue; const ty = d.y + 750, y = SY(ty); if (y < -160 || y > VH + 160) continue; const tx = SX(M.targetX(d)), k = K();
+    if (d.era === 1) { const pulse = RM ? 1 : 0.7 + 0.3 * Math.sin(t / 240);
+      if (d.done) { cx.globalAlpha = 1; cx.fillStyle = JADE; cx.beginPath(); cx.ellipse(tx, y, 150 * k, 44 * k, 0.3, 0, 7); cx.fill(); }
+      line(2.2, d.done ? JADE : GREEN, d.done ? 1 : pulse); cx.beginPath(); cx.ellipse(tx, y, 160 * k, 48 * k, 0.3, 0, 7); cx.stroke();
+      line(1, GREEN, 0.5 * pulse); cx.beginPath(); cx.moveTo(tx - 200 * k, y + 60 * k); cx.lineTo(tx + 200 * k, y - 60 * k); cx.stroke(); }
+    else if (d.era === 2) { line(2, CYAN, d.done ? 0.4 : 1); cx.beginPath(); cx.arc(tx, y, 170 * k, 0, 7); cx.stroke(); cx.beginPath(); cx.arc(tx, y, 90 * k, 0, 7); cx.stroke(); }
+    else { line(1.8, CREAM, 0.9); const bx = tx, by = SY(d.y) - 40 * k; cx.strokeRect(bx - 160 * k, by - 90 * k, 320 * k, 90 * k);
+      cx.beginPath(); cx.moveTo(bx - 180 * k, by - 90 * k); cx.lineTo(bx, by - 150 * k); cx.lineTo(bx + 180 * k, by - 90 * k); for (let q = -2; q <= 2; q++) { cx.moveTo(bx + q * 60 * k, by); cx.lineTo(bx + q * 60 * k, by - 90 * k); } cx.stroke();
+      cx.globalAlpha = 1; cx.fillStyle = CYAN; cx.textAlign = "center"; cx.font = "700 13px ui-monospace,Menlo,monospace"; cx.fillText(T.museum + " · " + T.today, bx, by - 160 * k); }
+    if (!d.end) { cx.globalAlpha = 1; cx.fillStyle = d.done ? (d.era === 1 ? JADE : CYAN) : CREAM; cx.font = "600 13px Georgia,serif"; cx.textAlign = "center";
+      cx.fillText(d.name + (d.done ? " ✓" : " · v|"), tx, y - 70 * k - 6); } }
+  // rocks and logs
+  for (const b of s.obs) { const y = SY(b.y); if (y < -30 || y > VH + 30) continue; const x = SX(b.x), k = K();
+    if (b.kind === "tronco") { line(Math.max(2, 14 * k), "#8a6a3a", 0.95); cx.beginPath(); cx.moveTo(x - 90 * k, y); cx.lineTo(x + 90 * k, y + 8 * k); cx.stroke(); }
+    else { line(1.8, era === 1 ? "#9a7a6a" : CREAM, 0.9); cx.beginPath(); cx.moveTo(x - 70 * k, y + 20 * k); cx.lineTo(x - 40 * k, y - 35 * k); cx.lineTo(x + 30 * k, y - 40 * k); cx.lineTo(x + 75 * k, y + 15 * k); cx.closePath(); cx.stroke(); } }
+  // the time jump
+  if (era === 0 || jumpT > 0) { const a = era === 0 ? 1 : jumpT; cx.globalAlpha = 0.55 * a; cx.fillStyle = INK; cx.fillRect(0, 0, VW, VH);
+    for (let i = 0; i < 7; i++) { const rr = ((t / 6 + i * 60) % 420) * Math.max(VW, VH) / 420; line(1.5, i % 2 ? GOLD : CYAN, 0.6 * a); cx.beginPath(); cx.arc(VW / 2, VH * 0.45, rr, 0, 7); cx.stroke(); }
+    cx.globalAlpha = a; cx.fillStyle = CREAM; cx.textAlign = "center"; cx.font = "700 " + Math.round(VW * 0.06) + "px ui-monospace,Menlo,monospace";
+    const f = Math.max(0, Math.min(1, (s.y / M.L - M.JUMP.from) / (M.JUMP.to - M.JUMP.from))), yrs = Math.round(95e6 * Math.pow(30e3 / 95e6, f));
+    cx.fillText("⏳ −" + yrs.toLocaleString(EN ? "en-US" : "es-GT") + (EN ? " years" : " años"), VW / 2, VH * 0.45); }
+}
+
+function drawShip(t) {
+  const s = g.state, x = SX(s.x), y = SHIPY(), k = K() * 3.2, bob = RM ? 0 : Math.sin(t / 260) * 2;
+  const d = s.stops.find((q) => q.id === s.at);
+  if (d && Math.abs(s.x - M.targetX(d)) < 200) { const p = Math.min(1, s.hold / M.HOLD); cx.globalAlpha = 0.12 + p * 0.3; cx.fillStyle = d.era === 1 ? JADE : GOLD; cx.beginPath();
+    cx.moveTo(x - 10 * k, y + 8 * k); cx.lineTo(x + 10 * k, y + 8 * k); cx.lineTo(x + 26 * k, y + 60 * k); cx.lineTo(x - 26 * k, y + 60 * k); cx.fill(); }
+  line(2, GOLD, 1); cx.beginPath(); cx.ellipse(x, y + bob, 32 * k, 9 * k, 0, 0, 7); cx.stroke();
+  cx.beginPath(); cx.ellipse(x, y - 4 * k + bob, 14 * k, 12 * k, 0, Math.PI, 0); cx.stroke();
+  line(1.2, CREAM, 0.6); cx.beginPath(); cx.moveTo(x - 40 * k, y + 12 * k + bob); cx.quadraticCurveTo(x, y + 22 * k + bob, x + 40 * k, y + 12 * k + bob); cx.stroke();
+  for (let i = -1; i <= 1; i++) { cx.fillStyle = g.__hold ? RED : (Math.floor(t / 300) + i) % 3 === 0 && !RM ? CYAN : GOLD; cx.globalAlpha = 1;
+    cx.beginPath(); cx.arc(x + i * 16 * k, y + 3 * k + bob, 3 * k, 0, 7); cx.fill(); }
+}
+
+function drawHUD() {
+  const s = g.state, m = 16, w = VW - 2 * m, top = 18, an = M.animalAt(s.y), fast = an && s.speed > M.VMAX * M.CARE_MAX, era = M.eraOf(s.y);
+  cx.globalAlpha = 1; cx.fillStyle = CREAM; cx.textAlign = "left"; cx.font = "600 15px Georgia,serif"; cx.fillText("MOTAGUA⏳", m, top + 4);
+  cx.textAlign = "right"; cx.font = "13px ui-monospace,Menlo,monospace"; cx.fillStyle = fast ? RED : CREAM;
+  cx.fillText(`◆ ${s.jade}/3 · 📟 ${pager.receipts.length}`, VW - m, top + 4);
+  const ry = top + 22, end = s.stops[s.stops.length - 1].y;
+  line(1, CREAM, 0.35); cx.beginPath(); cx.moveTo(m, ry); cx.lineTo(m + w, ry); cx.stroke();
+  line(5, GOLD, 0.2); cx.beginPath(); cx.moveTo(m + w * M.JUMP.from * M.L / end, ry); cx.lineTo(m + w * M.JUMP.to * M.L / end, ry); cx.stroke();
+  for (const a of M.ANIMALS) { line(5, CYAN, 0.25); cx.beginPath(); cx.moveTo(m + w * a.from * M.L / end, ry); cx.lineTo(m + w * a.to * M.L / end, ry); cx.stroke(); }
+  line(2, GOLD, 1); cx.beginPath(); cx.moveTo(m, ry); cx.lineTo(m + w * Math.min(1, s.y / end), ry); cx.stroke();
+  for (const d of s.stops) { const px = m + w * d.y / end; cx.globalAlpha = 1; cx.fillStyle = d.done ? (d.era === 1 ? JADE : CYAN) : INK; cx.strokeStyle = d.era === 1 ? JADE : CYAN; cx.beginPath(); cx.rect(px - 3.5, ry - 3.5, 7, 7); cx.fill(); cx.stroke(); }
+  cx.fillStyle = CREAM; cx.globalAlpha = 0.6; cx.font = "italic 11px Georgia,serif"; cx.textAlign = "left"; cx.fillText("Sierra de las Minas", m, ry + 16); cx.textAlign = "right"; cx.fillText("Estanzuela", m + w, ry + 16);
+  const cl = s.outcomes.filter(Boolean).length, n = s.outcomes.length;
+  cx.globalAlpha = 0.9; cx.fillStyle = CREAM; cx.font = "12px ui-monospace,Menlo,monospace"; cx.fillText(`${T.level} ${s.level.toFixed(2)} · ${T.clean} ${cl}/${n} · ${T.goal}`, VW - m, ry + 36);
+  for (let i = 0; i < 10; i++) { const o = s.outcomes[i]; cx.globalAlpha = o == null ? 0.25 : 1; cx.fillStyle = o == null ? CREAM : o ? GOLD : RED; cx.fillRect(VW - m - 10 * 9 + i * 9 - 4, ry + 44, 6, 6); }
+  cx.globalAlpha = 0.75; cx.textAlign = "left"; cx.font = "700 11px ui-monospace,Menlo,monospace"; cx.fillStyle = era === 1 ? MAGMA : CYAN;
+  cx.fillText(era === 1 ? T.era1L : era === 2 ? T.era2L : "⏳", m, ry + 64);
+  if (an) { cx.globalAlpha = 1; cx.fillStyle = fast ? RED : CYAN; cx.fillText(`${an.name} · ${EN ? "max 40%" : "máx 40%"}`, m, ry + 80); }
+}
+
+function frame(now) {
+  if (!running) return;
+  const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+  const inp = auto ? M.autopilot(g) : { steer: (keys.ArrowRight || keys.R ? 1 : 0) - (keys.ArrowLeft || keys.L ? 1 : 0) + input.steer, hold: input.hold || !!keys[" "] || !!keys.ArrowDown };
+  g.__hold = inp.hold; document.getElementById("hold").classList.toggle("on", !!inp.hold);
+  for (const e of g.step(dt, inp)) onEvent(e);
+  const target = (M.center(g.state.y) + g.state.x) / 2; camX += (target - camX) * Math.min(1, dt * 3);
+  cx.setTransform(DPR, 0, 0, DPR, 0, 0); drawWorld(now); drawShip(now); drawHUD();
+  if (jumpT > 0) jumpT = Math.max(0, jumpT - dt * 0.8);
+  if (!g.state.done) requestAnimationFrame(frame);
+}
+
+function onEvent(e) {
+  const d = e.id && g.state.stops.find((x) => x.id === e.id), an = e.id && M.ANIMALS.find((x) => x.id === e.id);
+  if (e.type === "stopzone") pager.page({ from: "æ2 · " + d.name, msg: d.era === 1 ? T.stop1(d.name) : T.stop2(d.name), tier: "ae2", sticky: true });
+  else if (e.type === "sign") pager.sign(e.p);
+  else if (e.type === "stopmissed") { if (e.p > 0) pager.page({ from: "HUMAN://ROOT", msg: T.missed, tier: "no" }); else pager.clear(); }
+  else if (e.type === "jade") pager.receipt({ tier: "æ2", jade: e.id, n: e.n, era: "cretácico ~95 Ma", authority: "principal · human hold v|" }).then((r) => pager.page({ from: "v| · " + e.name, msg: T.jade(r.uri, e.name, e.n), ms: 2600 }));
+  else if (e.type === "landed") pager.receipt({ tier: "æ2", landed: e.id, era: "pleistoceno tardío", authority: "principal · human hold v|" }).then((r) => pager.page({ from: "v| · Estanzuela", msg: T.landed(r.uri), ms: 2600 }));
+  else if (e.type === "era") { if (e.era === 0) pager.page({ from: "⏳", msg: T.era0, ms: 3000 }); else { jumpT = 1; pager.page({ from: "⏳ Motagua", msg: T.era2, ms: 2600 }); } }
+  else if (e.type === "animal") pager.page({ from: "🦥 " + (an ? an.name : ""), msg: e.in ? T.animal(an) : T.animalOut, tier: e.in ? "ae2" : undefined, ms: 2400 });
+  else if (e.type === "care") pager.page({ from: "🦥", msg: T.care, tier: "no", ms: 1600 });
+  else if ((e.type === "hit" || e.type === "wall") && !g.state.at) pager.page({ from: "🛸", msg: T.hit(e.level.toFixed(2)), tier: "no", ms: 1300 });
+  else if (e.type === "arrive") setTimeout(() => end(e), 900);
+}
+
+async function end(e) {
+  running = false; document.getElementById("pad").hidden = true; pager.clear();
+  await pager.receipt({ tier: "æ1", arrive: "museo-estanzuela", seconds: e.t, jade: e.jade, landed: e.landed, clean: e.clean, met: e.met, care: e.care, level: +e.level.toFixed(2) });
+  const rs = pager.receipts, lastR = rs[rs.length - 1];
+  document.getElementById("e1").textContent = T.e1(e.jade, e.landed);
+  document.getElementById("e2").textContent = T.e2(e.t.toFixed(1), e.clean, e.met, e.care, e.level.toFixed(2));
+  document.getElementById("rl").innerHTML = rs.map((r) => `<li>${r.uri} · ${r.tier} · ${r.jade || r.landed || r.arrive} · #${r.hash.slice(0, 8)}</li>`).join("");
+  document.getElementById("head").textContent = pager.ae;
+  document.getElementById("ver").href = pager.link(lastR);
+  document.getElementById("end").hidden = false;
+  window.__i.result = { jade: e.jade, landed: e.landed, clean: e.clean, met: e.met, care: e.care, level: e.level, receipts: rs.length, head: pager.ae, link: pager.link(lastR) };
+  if (window.PASSPORT) PASSPORT.stamp("motagua", { result: { jade: e.jade, landed: e.landed, clean: e.clean, met: e.met, care: e.care }, level: e.level, receipts: rs.length, head: pager.ae })
+    .then((s) => (window.__i.stamp = s)).catch((err) => (window.__i.stampError = String(err)));
+}
+
+function start() {
+  g = M.createGame({ seed: +(Q.get("seed") || 1974), tease }); camX = M.center(0);
+  window.__i = { g, pager, result: null };
+  document.getElementById("start").hidden = true; document.getElementById("end").hidden = true;
+  document.getElementById("pad").hidden = auto; running = true; last = 0;
+  pager.page({ from: "ORÆGN", msg: T.start, ms: 2400 });
+  requestAnimationFrame(frame);
+}
+document.getElementById("go").onclick = start;
+document.getElementById("again").onclick = () => location.reload();
+addEventListener("keydown", (e) => { keys[e.key] = true; if (e.key === " " || e.key.startsWith("Arrow")) e.preventDefault(); if (e.key === "Enter" && !running && !g) start(); });
+addEventListener("keyup", (e) => { keys[e.key] = false; });
+const press = (id, k) => { const b = document.getElementById(id);
+  b.addEventListener("pointerdown", (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); k === "hold" ? (input.hold = true) : (keys[k] = true); });
+  for (const ev of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(ev, () => { k === "hold" ? (input.hold = false) : (keys[k] = false); }); };
+press("L", "L"); press("R", "R"); press("hold", "hold");
+// GÆMR two-thumb pad: left thumb steers (or 🛞 tilt), right thumb holds v|; æ TV can drive it too
+if (window.GAEMR) { const setIn = (st, h) => { input.steer = st; input.hold = h; };
+  GAEMR.pad(document.getElementById("pad"), { onInput: setIn, labels: { v: "v| frena · firma" } });
+  GAEMR.listen({ id: "motagua", set: setIn, onRemote: () => gmrFit() });
+  // the screen ends above the thumbs, so the car, saucer or boat is never under a finger
+  function gmrFit() { const pe = document.getElementById("pad"), H = document.documentElement, on = pe && !pe.hidden && H.dataset.gaemr !== "remote";
+    size(); const room = on ? innerHeight - 176 : innerHeight, sq = Math.max(200, Math.min(innerWidth, room));
+    VW = VH = sq; cv.width = sq * DPR; cv.height = sq * DPR; cv.style.width = cv.style.height = sq + "px"; cv.style.margin = "0 auto"; 
+    const strip = room - sq; H.style.setProperty("--gsq", sq + "px"); if (on && strip >= 84) H.dataset.gsq = "1"; else delete H.dataset.gsq; }
+  gmrFit();
+  new MutationObserver(gmrFit).observe(document.getElementById("pad"), { attributes: true, attributeFilter: ["hidden"] });
+  addEventListener("resize", () => setTimeout(gmrFit, 0)); }
+cv.addEventListener("pointermove", (e) => { if (!running || !e.buttons || !g) return; const d = (e.clientX - cv.getBoundingClientRect().left - SX(g.state.x)) / (VW * 0.25); input.steer = Math.abs(d) < 0.05 ? 0 : Math.max(-1, Math.min(1, d)); });
+cv.addEventListener("pointerup", () => { input.steer = 0; });
+if (auto) start();
+</script>
+</body></html>
