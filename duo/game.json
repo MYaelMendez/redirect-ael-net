@@ -1,0 +1,118 @@
+{
+  "format": "oraegn.game/0",
+  "id": "duo",
+  "name": "DÚO🛸",
+  "version": "0.1.0",
+  "license": "MIT",
+  "author": "Yæl Méndez · L:// Instituto Luterano Latinoamericano",
+  "route": [
+    "Antigua Guatemala",
+    "Lago de Atitlán",
+    "Zacapa",
+    "Quiriguá",
+    "Livingston"
+  ],
+  "entry": {
+    "rules": "game.js",
+    "render": "index.html"
+  },
+  "pilots": {
+    "human": "wætz · English and computing",
+    "agent": "Asimov · braille (æscii layer 1: byte b = U+2800 + b)"
+  },
+  "door": {
+    "rules_without_clock": true,
+    "deterministic_seed": 2027,
+    "authority": "v| hold 1.2 s = æ2 receipt (PÆGR)",
+    "truth": "the word list decides; the agent never does",
+    "passport": "stamp duo on arrive"
+  },
+  "adaptive": {
+    "target": 0.8,
+    "gain": 0.25,
+    "window": 10,
+    "min": 0.5,
+    "max": 2,
+    "rule": "level += (right_rate_last10 − 0.80) × 0.25"
+  },
+  "link": {
+    "max": 900,
+    "rule": "stay within the .llm link of Asimov outside gates"
+  },
+  "words": [
+    {
+      "es": "bucle",
+      "en": "loop",
+      "no": "look"
+    },
+    {
+      "es": "archivo",
+      "en": "file",
+      "no": "fill"
+    },
+    {
+      "es": "nube",
+      "en": "cloud",
+      "no": "clown"
+    },
+    {
+      "es": "llave",
+      "en": "key",
+      "no": "kid"
+    },
+    {
+      "es": "ratón",
+      "en": "mouse",
+      "no": "moose"
+    },
+    {
+      "es": "pantalla",
+      "en": "screen",
+      "no": "scream"
+    },
+    {
+      "es": "código",
+      "en": "code",
+      "no": "coat"
+    },
+    {
+      "es": "correo",
+      "en": "mail",
+      "no": "meal"
+    },
+    {
+      "es": "teclado",
+      "en": "keyboard",
+      "no": "keyhole"
+    },
+    {
+      "es": "red",
+      "en": "network",
+      "no": "homework"
+    }
+  ],
+  "voices": null,
+  "viewport": "1:1 stage (9:16 phone = square screen + pager strip + two-thumb pad)",
+  "controls": {
+    "pad": "gaemr/0",
+    "steer": "axis (left thumb or 🛞 tilt)",
+    "hold": "v| (right thumb)",
+    "remote": "æ TV chassis via postMessage"
+  },
+  "chassis": {
+    "gaemr": "shared at /gaemr.js",
+    "paegr": "0.3.0",
+    "passport": "shared at /passport.js"
+  },
+  "tests": [
+    "node tests/test.js"
+  ],
+  "proven": "only signed answers count, wrong gate is a miss, link rule, adaptive both ways, agent braille round-trips UTF-8, replay, manifest hashes",
+  "not_proven": "drawing, sound, phone feel; receipts are integrity, not signatures",
+  "files": {
+    "game.js": "641bf0acb4409aa02b853df856a27f4942e2502c25438e7c0d145fc6020a9d25",
+    "index.html": "31b90a6d6f3a2f28123f70edc6f036fe358b5f4b545c905bba82aa6c9b662ef8",
+    "paegr.js": "173d5cb6e620f1408a6bfb149e4420e8b76a5616691e6b9a1ef7df4ffa92b18b",
+    "tests/test.js": "7dcdff871a0c72b6b4a3bbefb8e28c33c93898cb32b6204b11b72d3ccb27a898"
+  }
+}
