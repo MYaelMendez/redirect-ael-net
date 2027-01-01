@@ -44,7 +44,16 @@
     "optional": true,
     "fallback": "written"
   },
+  "viewport": "1:1 stage (9:16 phone = square screen + pager strip + two-thumb pad)",
+  "controls": {
+    "pad": "gaemr/0",
+    "hands": "diestro · zurdo · ambi",
+    "steer": "axis (left thumb or 🛞 tilt)",
+    "hold": "v| (right thumb)",
+    "remote": "æ TV chassis via postMessage"
+  },
   "chassis": {
+    "gaemr": "0.1.0 (shared at /gaemr.js)",
     "paegr": "0.3.0",
     "passport": "0.2.0 (shared at /passport.js)",
     "voices": "0.2.0"
@@ -56,7 +65,7 @@
   "not_proven": "drawing, sound, real model on a phone; receipts are integrity, not signatures",
   "files": {
     "game.js": "c821276f039024e075348e32d3131a71b7188a29fc1a4fa5246f0cb92eff138d",
-    "index.html": "a1fc966b11c8c23d61839a9f306b6b3f9cc2f6f9b11ee89a8cd7cbdf8dd3f962",
+    "index.html": "86e0fbe7b6573df72552e399cda7183e05b438b1d4af09829f3af327031a7cdf",
     "voices.js": "f641e59112db715e2d5e6a69f4f987747e870ec6356b007acc73c1500202aa5a",
     "paegr.js": "173d5cb6e620f1408a6bfb149e4420e8b76a5616691e6b9a1ef7df4ffa92b18b",
     "tests/test.js": "474d888efd019a1b92f26a2ffcabc87d25c07e4ed4da994421ec5f6513a483f5"
