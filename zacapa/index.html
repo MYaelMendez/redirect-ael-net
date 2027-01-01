@@ -37,6 +37,8 @@ ul.r{list-style:none;padding:0;margin:0;font:12px/1.6 ui-monospace,Menlo,monospa
   <h1>ZACAPA<b>🛸</b></h1>
   <p id="s1"></p><p id="s2"><i></i></p>
   <button class="btn" id="go"></button>
+  <button class="btn ghost" id="vo" style="margin-top:10px;font-size:13px;opacity:.9"></button>
+  <p id="vos" style="font:12px ui-monospace,Menlo,monospace;opacity:.7;margin:8px 0 0"></p>
   <a class="btn ghost" id="home" href="https://xn--l-3fa.net/">🛩️ ORÆGN</a>
   <small>ORÆGN · æ:///zacapa · #opensourceware</small>
 </div>
@@ -47,6 +49,7 @@ ul.r{list-style:none;padding:0;margin:0;font:12px/1.6 ui-monospace,Menlo,monospa
 <script src="paegr.js"></script>
 <script src="game.js"></script>
 <script src="../passport.js"></script>
+<script src="voices.js"></script>
 <script>
 "use strict";
 const Q = new URLSearchParams(location.search);
@@ -195,7 +198,8 @@ function onEvent(e) {
   else if (e.type === "sign") pager.sign(e.p);
   else if (e.type === "left") { if (e.p > 0) pager.page({ from: "HUMAN://ROOT", msg: T.left, tier: "no" }); else pager.clear(); }
   else if (e.type === "landed") pager.receipt({ tier: "æ2", village: e.id, students: e.students, authority: "principal · human hold v|" })
-    .then((r) => pager.page({ from: "v| · " + e.name, msg: T.landed(r.uri, e.name, e.students), ms: 2600 }));
+    .then((r) => { pager.page({ from: "v| · " + e.name, msg: T.landed(r.uri, e.name, e.students), ms: 2600 });
+      if (window.VOICES && v) VOICES.ask(v, EN).then((q) => setTimeout(() => pager.page({ from: "🗣️ " + (EN ? "student" : "estudiante") + " · " + e.name, msg: q.text, ms: 3600 }), 2700)); });
   else if (e.type === "storm") pager.page({ from: "☁ " + (EN ? "weather" : "clima"), msg: T.storm, tier: "no", ms: 1200 });
   else if (e.type === "sun") pager.page({ from: "☀", msg: T.sun, ms: 1000 });
   else if (e.type === "arrive") setTimeout(() => end(e), 900);
@@ -203,7 +207,7 @@ function onEvent(e) {
 
 async function end(e) {
   running = false; document.getElementById("pad").hidden = true; pager.clear();
-  await pager.receipt({ tier: "æ1", arrive: "zacapa", taught: e.taught, of: e.of, students: e.students });
+  await pager.receipt({ tier: "æ1", arrive: "zacapa", taught: e.taught, of: e.of, students: e.students, voices: window.VOICES ? VOICES.record().voices : "written" });
   const rs = pager.receipts, lastR = rs[rs.length - 1];
   document.getElementById("e1").textContent = T.e1(e.taught, e.of);
   document.getElementById("e2").textContent = T.e2(e.students, e.hits);
@@ -211,10 +215,20 @@ async function end(e) {
   document.getElementById("head").textContent = pager.ae;
   document.getElementById("ver").href = pager.link(lastR);
   document.getElementById("end").hidden = false;
-  if (window.PASSPORT) PASSPORT.stamp("zacapa", { result: { taught: e.taught, of: e.of }, receipts: rs.length, head: pager.ae }).then((s) => (window.__z.stamp = s)).catch(() => {});
+  if (window.PASSPORT) PASSPORT.stamp("zacapa", { result: Object.assign({ taught: e.taught, of: e.of }, window.VOICES ? VOICES.record() : {}), receipts: rs.length, head: pager.ae }).then((s) => (window.__z.stamp = s)).catch(() => {});
   window.__z.result = { taught: e.taught, of: e.of, receipts: rs.length, head: pager.ae, link: pager.link(lastR) };
 }
 
+(function voicesUI() {
+  const b = document.getElementById("vo"), st = document.getElementById("vos"); if (!b || !window.VOICES) return;
+  const L = EN ? { off: "🗣️ Voices: a model on your phone (big one-time download)", no: "🗣️ Voices need WebGPU; students keep their written lines", load: (p) => `loading model · ${Math.round(p * 100)}%`, ready: "🗣️ Voices on · the model talks, the rules decide", fail: "Could not load the model; written lines it is" }
+    : { off: "🗣️ Voces: un modelo en tu teléfono (descarga grande, una vez)", no: "🗣️ Las voces necesitan WebGPU; los estudiantes usan sus líneas escritas", load: (p) => `cargando modelo · ${Math.round(p * 100)}%`, ready: "🗣️ Voces encendidas · el modelo habla, las reglas deciden", fail: "No se pudo cargar el modelo; quedan las líneas escritas" };
+  if (!VOICES.supported()) { b.textContent = L.no; b.disabled = true; b.style.opacity = .5; return; }
+  b.textContent = L.off;
+  b.onclick = async () => { b.disabled = true; st.textContent = L.load(0);
+    const ok = await VOICES.enable((p) => { st.textContent = L.load(p); });
+    st.textContent = ""; b.textContent = ok ? L.ready : L.fail; };
+})();
 function start() {
   g = ZACAPA.createGame({ seed: +(Q.get("seed") || 2027), tease });
   window.__z = { g, pager, result: null };
