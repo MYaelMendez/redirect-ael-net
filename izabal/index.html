@@ -54,6 +54,7 @@ ul.r{list-style:none;padding:0;margin:0;font:12px/1.6 ui-monospace,Menlo,monospa
 <script src="game.js"></script>
 <script src="voices.js"></script>
 <script src="../passport.js"></script>
+<script src="../guia.js"></script>
 <script>
 "use strict";
 const Q = new URLSearchParams(location.search);
@@ -179,9 +180,10 @@ function drawHUD() {
 function frame(now) {
   if (!running) return;
   const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
-  const inp = auto ? IZABAL.autopilot(g) : { steer: (keys.ArrowRight || keys.R ? 1 : 0) - (keys.ArrowLeft || keys.L ? 1 : 0) + input.steer, hold: input.hold || !!keys[" "] || !!keys.ArrowDown };
+  let inp = auto ? IZABAL.autopilot(g) : { steer: (keys.ArrowRight || keys.R ? 1 : 0) - (keys.ArrowLeft || keys.L ? 1 : 0) + input.steer, hold: input.hold || !!keys[" "] || !!keys.ArrowDown };
+  if (window.GUIA) inp = GUIA.input(inp, () => IZABAL.autopilot(g), dt);
   g.__hold = inp.hold; document.getElementById("hold").classList.toggle("on", !!inp.hold);
-  for (const e of g.step(dt, inp)) onEvent(e);
+  for (const e of g.step(dt, inp)) { if (window.GUIA) GUIA.event(e); onEvent(e); }
   const target = (IZABAL.center(g.state.y) + g.state.x) / 2; camX += (target - camX) * Math.min(1, dt * 3);
   cx.setTransform(DPR, 0, 0, DPR, 0, 0); drawWorld(now); drawBoat(now); drawHUD();
   if (!g.state.done) requestAnimationFrame(frame);
@@ -219,6 +221,7 @@ async function end(e) {
 
 function start() {
   g = IZABAL.createGame({ seed: +(Q.get("seed") || 1652), tease }); camX = IZABAL.center(0);
+  if (window.GUIA) GUIA.begin("izabal", auto);
   window.__i = { g, pager, result: null };
   document.getElementById("start").hidden = true; document.getElementById("end").hidden = true;
   document.getElementById("pad").hidden = auto; running = true; last = 0;
