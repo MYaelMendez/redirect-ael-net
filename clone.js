@@ -78,4 +78,7 @@ Source: ${REPO}
     x.style.cssText = `font:600 18px Georgia,serif;border-radius:40px;padding:14px 34px;cursor:pointer;background:${ORANGE};color:#0E0E0C;border:0`;
     x.onclick = (e) => { e.stopPropagation(); sheet(id); }; parent.appendChild(x); return x; }
   root.CLONE = { button, sheet, pack, zip, crc32, ORANGE, version: "0.1.0" };
+  // ?clonar=1 (from a game's ficha) opens the sheet on arrival; the door is the first folder of the path
+  try { if (q0().has("clonar")) { const id = (location.pathname.split("/").filter(Boolean)[0] || "oraegn"); const go = () => sheet(id); document.readyState === "loading" ? addEventListener("DOMContentLoaded", go) : go(); } } catch (e) {}
+  function q0() { return new URLSearchParams(location.search); }
 })(typeof window !== "undefined" ? window : globalThis);
