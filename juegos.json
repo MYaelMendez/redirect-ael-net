@@ -1,0 +1,105 @@
+{
+ "format": "oraegn.juegos/0",
+ "about": "La lista de juegos de ORÆGN. Una puerta nueva = su carpeta + una línea aquí. La leen el pasaporte, la guía, la portada, la sala de fichas y la herramienta de æ TV. MIT © 2027 Yæl Méndez · L:// Instituto Luterano Latinoamericano · #opensourceware",
+ "campos": {
+  "id": "carpeta en æl.net",
+  "level": "true si el juego usa la regla adaptativa",
+  "ficha": "página æ://gaemr/<id> o null",
+  "guia": "meta de la guía 🎓 (evento del juego que la cumple) o null",
+  "tv": "true para tener canal en æ TV"
+ },
+ "juegos": [
+  {
+   "id": "flight",
+   "emoji": "🛩️",
+   "name": "ORÆGN",
+   "es": "El vuelo por la red æ",
+   "en": "The flight through the æ network",
+   "url": "https://xn--l-3fa.net/",
+   "level": false,
+   "ficha": null,
+   "guia": null,
+   "tv": false
+  },
+  {
+   "id": "zacapa",
+   "emoji": "🛸",
+   "name": "Zacapa",
+   "es": "De Atitlán a Zacapa",
+   "en": "Atitlán to Zacapa",
+   "url": "https://xn--l-3fa.net/zacapa/",
+   "level": false,
+   "ficha": "https://xn--l-3fa.net/zacapa/ficha/",
+   "guia": {
+    "ev": "landed",
+    "es": "Aterriza en un pueblo: sobre él, frena y mantén v|.",
+    "en": "Land on a village: over it, slow down, hold v|."
+   },
+   "tv": true
+  },
+  {
+   "id": "raece",
+   "emoji": "🏎️",
+   "name": "RÆCE",
+   "es": "Carretera 83 de noche",
+   "en": "Highway 83 at night",
+   "url": "https://xn--l-3fa.net/raece/",
+   "level": true,
+   "ficha": "https://xn--l-3fa.net/raece/ficha/",
+   "guia": {
+    "ev": "pit",
+    "es": "Entra a boxes en un pueblo: frena en la zona y mantén v|.",
+    "en": "Pit at a town: slow in the zone and hold v|."
+   },
+   "tv": true
+  },
+  {
+   "id": "izabal",
+   "emoji": "🚤",
+   "name": "IZABAL",
+   "es": "De El Estor a Livingston",
+   "en": "El Estor to Livingston",
+   "url": "https://xn--l-3fa.net/izabal/",
+   "level": true,
+   "ficha": "https://xn--l-3fa.net/izabal/ficha/",
+   "guia": {
+    "ev": "moored",
+    "es": "Atraca en un muelle: despacio sobre él y mantén v|.",
+    "en": "Dock at a pier: slow over it and hold v|."
+   },
+   "tv": true
+  },
+  {
+   "id": "motagua",
+   "emoji": "⏳",
+   "name": "MOTAGUA",
+   "es": "El río del tiempo: jade y perezosos gigantes",
+   "en": "The river of time: jade and giant sloths",
+   "url": "https://xn--l-3fa.net/motagua/",
+   "level": true,
+   "ficha": "https://xn--l-3fa.net/motagua/ficha/",
+   "guia": {
+    "ev": "jade",
+    "es": "Haz jade: sobre la veta que brilla, frena y mantén v|.",
+    "en": "Make jade: over the glowing vein, slow, hold v|."
+   },
+   "tv": true
+  },
+  {
+   "id": "duo",
+   "emoji": "🛸🛸",
+   "name": "DÚO",
+   "es": "wætz y Asimov: inglés, computación y braille de agentes",
+   "en": "wætz and Asimov: English, computing and agent braille",
+   "url": "https://xn--l-3fa.net/duo/",
+   "level": true,
+   "ficha": "https://xn--l-3fa.net/duo/ficha/",
+   "guia": {
+    "ev": "right",
+    "es": "Entra por la palabra en inglés correcta y firma con v|.",
+    "en": "Fly into the right English word and sign with v|."
+   },
+   "tv": true
+  }
+ ]
+}
