@@ -2,7 +2,7 @@
   "format": "oraegn.game/0",
   "id": "motagua",
   "name": "MOTAGUA⏳",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "author": "Yæl Méndez · L:// Instituto Luterano Latinoamericano",
   "route": [
@@ -15,8 +15,10 @@
   ],
   "entry": {
     "rules": "game.js",
-    "render": "index.html"
+    "render": "index.html",
+    "language": "braille.js"
   },
+  "coordinates": "x·y·z·æ (æ = years before today)",
   "door": {
     "rules_without_clock": true,
     "deterministic_seed": 1974,
@@ -82,9 +84,10 @@
   "proven": "rules, era order, animals only in era 2, care rule, jade and landing need v|, adaptive both ways, replay, manifest hashes",
   "not_proven": "drawing, sound, phone feel; receipts are integrity, not signatures; dinosaurs shown are of the era, not Guatemalan finds",
   "files": {
-    "game.js": "d3e49101e180500b17e2f7e227557a960db6dd18ccfabec18648da0250f7cbc4",
-    "index.html": "f6383c68d040ecb9abdaed2d3b69df9b66f16a8c2d17ead59cd286c6edf4e74c",
+    "game.js": "046e5c3898d377c0e061b2ea5d37dcf8111cc77df3da7a567b59f296c5d24918",
+    "braille.js": "5ba2785a21b7a2ab1b93063634328b649b9e5a20fa2f75dd459903c502eaacb9",
+    "index.html": "754f32d14075b424f0ff8451f9a12946e209ea2008dda1cafa86094aab99d987",
     "paegr.js": "173d5cb6e620f1408a6bfb149e4420e8b76a5616691e6b9a1ef7df4ffa92b18b",
-    "tests/test.js": "7cc82d0e06026104dbbb3ca01bc48081c3b099c0501af49981f82bdd00c6113f"
+    "tests/test.js": "613627d921bc5ea9cad9f0e2e1c6a5ad0c536588a7aae80fc8b1fa3a5e2cd495"
   }
 }
