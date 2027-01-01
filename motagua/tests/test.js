@@ -1,0 +1,32 @@
+// MOTAGUA⏳ tests · node tests/test.js [--tease=nohold|noadapt|nocare] [--write-golden]
+const fs=require("fs"),path=require("path"),crypto=require("crypto"),M=require("../game.js");
+const tz=(process.argv.find(a=>a.startsWith("--tease="))||"").split("=")[1]||null;
+let pass=0,fail=0;const ok=(n,c,i="")=>{c?(pass++,console.log("  PASA ",n)):(fail++,console.log("  FALLA",n,i))};
+function fly(o,p){const g=M.createGame(Object.assign({seed:1974},o,tz?{tease:tz}:{}));const ev=[];for(let i=0;i<60*400&&!g.state.done;i++)ev.push(...g.step(1/60,p(g)));return {g,ev};}
+console.log("MOTAGUA⏳ tests"+(tz?` · TEASE ${tz} (some SHOULD fail)`:""));
+const A=fly({},g=>M.autopilot(g));
+ok("Sierra de las Minas → Museo de Estanzuela, and it arrives",M.STOPS[0].id==="origen"&&M.STOPS.at(-1).id==="museo"&&A.g.state.done);
+ok("time order: Era 1 → jump → Era 2",JSON.stringify(A.ev.filter(e=>e.type==="era").map(e=>e.era))==="[0,2]");
+ok("3 jade veins crystallized with v|, all in Era 1",A.g.state.jade===3&&A.ev.filter(e=>e.type==="jade").every(e=>M.STOPS.find(s=>s.id===e.id).era===1),"jade="+A.g.state.jade);
+ok("landed at Estanzuela with v|",A.g.state.landed===true);
+ok("no hold → no jade, no landing",(()=>{const B=fly({},g=>M.autopilot(g,{holds:false}));return B.g.state.jade===0&&B.g.state.landed===false})());
+ok("every jade and landing is æ2 after the sign reaches 100%",A.ev.filter(e=>e.type==="jade"||e.type==="landed").every(J=>{const i=A.ev.indexOf(J),s=A.ev.slice(0,i).reverse().find(e=>e.type==="sign"&&e.id===J.id);return J.tier==="æ2"&&s&&s.p>=0.999}));
+ok("animals appear only in Era 2 (no sloth meets a dinosaur)",M.ANIMALS.every(a=>M.eraOf(a.from*M.L+1)===2&&M.eraOf(a.to*M.L-1)===2));
+ok("careful pilot: 0 care violations near the animals",A.g.state.care===0,"care="+A.g.state.care);
+const C=fly({},g=>M.autopilot(g,{skill:0,care:false}));
+ok("careless pilot: violations counted",C.g.state.care>0,"care="+C.g.state.care);
+ok("nothing to hit near the animals or in the time jump",(()=>{const g=M.createGame({seed:1974});let bad=0;for(let i=0;i<60*400&&!g.state.done;i++){g.step(1/60,M.autopilot(g));bad+=g.state.obs.filter(b=>M.animalAt(b.y)||M.eraOf(b.y)===0).length}return bad===0})());
+ok("skilled pilot → harder (level > 1.0)",A.g.state.level>1.0,"level="+A.g.state.level.toFixed(2));
+ok("struggling pilot → easier (level < 1.0) and below the skilled one",C.g.state.level<1.0&&C.g.state.level<A.g.state.level,"level="+C.g.state.level.toFixed(2));
+ok("level always within 0.5–2.0",[A,C].every(x=>x.ev.filter(e=>e.level!=null).every(e=>e.level>=0.5&&e.level<=2)));
+const snap=JSON.stringify(A.g.snapshot());ok("replay is identical",snap===JSON.stringify(fly({},g=>M.autopilot(g)).g.snapshot()));
+const gf=path.join(__dirname,"golden.json"),h=crypto.createHash("sha256").update(snap).digest("hex");
+if(process.argv.includes("--write-golden"))fs.writeFileSync(gf,JSON.stringify({seed:1974,hash:h,snap:JSON.parse(snap)},null,2)+"\n");
+const G=fs.existsSync(gf)?JSON.parse(fs.readFileSync(gf)):null;ok("matches golden.json",G&&G.hash===h);
+const mf=path.join(__dirname,"..","game.json");const Mf=fs.existsSync(mf)?JSON.parse(fs.readFileSync(mf)):{};
+ok("game.json is oraegn.game/0 and names its rules",Mf.format==="oraegn.game/0"&&Mf.id==="motagua"&&Mf.entry&&Mf.entry.rules==="game.js");
+ok("game.json hashes match the files (except this test)",Mf.files&&Object.entries(Mf.files).filter(([f])=>f!=="tests/test.js").every(([f,x])=>crypto.createHash("sha256").update(fs.readFileSync(path.join(__dirname,"..",f))).digest("hex")===x));
+console.log(`\n${pass} pasan · ${fail} fallan`);
+console.log("Probado: el jade y el aterrizaje exigen v|; las eras van en orden y los animales solo viven en la segunda; la regla de cuidado cuenta exceso de velocidad; la adaptación sube y baja; repetición idéntica; el manifiesto coincide.");
+console.log("No probado: el dibujo, el sonido, el modelo real en un teléfono; los recibos son integridad SHA-256, no firma.");
+process.exit(fail?1:0);
