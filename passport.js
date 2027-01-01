@@ -1,4 +1,4 @@
-/*! ORÆGN 📟 passport.js 0.2.1 · one pager carries every game.
+/*! ORÆGN 📟 passport.js 0.2.2 · one pager carries every game.
  *  MIT © 2027 Yæl Méndez · L:// Instituto Luterano Latinoamericano · #opensourceware
  *  What it does: when a game ends it stamps your passport (game, result, level, the game's PÆGR head).
  *  Each stamp holds the SHA-256 of the one before, so one changed byte breaks the chain.
@@ -14,6 +14,7 @@
     { id: "raece", emoji: "🏎️", name: "RÆCE", es: "Carretera 83 de noche", en: "Highway 83 at night", url: "https://xn--l-3fa.net/raece/", level: true },
     { id: "izabal", emoji: "🚤", name: "IZABAL", es: "De El Estor a Livingston", en: "El Estor to Livingston", url: "https://xn--l-3fa.net/izabal/", level: true },
     { id: "motagua", emoji: "⏳", name: "MOTAGUA", es: "El río del tiempo: jade y perezosos gigantes", en: "The river of time: jade and giant sloths", url: "https://xn--l-3fa.net/motagua/", level: true },
+    { id: "duo", emoji: "🛸🛸", name: "DÚO", es: "wætz y Asimov: inglés, computación y braille de agentes", en: "wætz and Asimov: English, computing and agent braille", url: "https://xn--l-3fa.net/duo/", level: true },
   ];
   const mem = {};
   const store = (() => { try { const s = root.localStorage; s.setItem("oraegn.t", "1"); s.removeItem("oraegn.t"); return s; } catch (e) {
@@ -57,6 +58,6 @@
   async function importJSON(text) { const o = JSON.parse(text), d = { v: 1, stamps: o.stamps || [] }; const v = await verify(d);
     if (!v.ok) throw Error("BROKEN_CHAIN at stamp " + v.broken); store.setItem(KEY, JSON.stringify(d)); return v; }
 
-  const api = { version: "0.2.1", KEY, GENESIS, GAMES, read, head, stamp, verify, summary, exportJSON, importJSON, _store: store };
+  const api = { version: "0.2.2", KEY, GENESIS, GAMES, read, head, stamp, verify, summary, exportJSON, importJSON, _store: store };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.PASSPORT = api;
 })(typeof window !== "undefined" ? window : globalThis);
