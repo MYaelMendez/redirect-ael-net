@@ -1,0 +1,237 @@
+<!doctype html>
+<!-- ZACAPA🛸 · ORÆGN stage · MIT © 2027 Yæl Méndez · L:// Instituto Luterano Latinoamericano · #opensourceware
+     Rules: game.js (tested in node). Pager + receipts: paegr.js 0.3.0 (the chassis, loaded, not pasted).
+     This file only draws and listens. Many agents. One principal. -->
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>ZACAPA🛸 · ORÆGN</title>
+<meta name="description" content="De Atitlán a Zacapa: vuela el platillo, aterriza en cada clase bajo la ceiba. Mantén v| para aterrizar; tú firmas al final.">
+<meta name="theme-color" content="#0E0E0C">
+<link rel="canonical" href="https://xn--l-3fa.net/zacapa/">
+<meta property="og:type" content="website"><meta property="og:url" content="https://xn--l-3fa.net/zacapa/">
+<meta property="og:title" content="ZACAPA🛸 · ORÆGN · De Atitlán a Zacapa">
+<meta property="og:description" content="Vuela el platillo de Atitlán a Zacapa y aterriza en cada clase bajo la ceiba. Mantén v|: tú firmas al final. #opensourceware">
+<style>
+html,body{margin:0;height:100%;background:#0E0E0C;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{display:block;width:100vw;height:100dvh}
+.ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#F2E8CF;
+ font-family:"Libre Caslon Text","EB Garamond",Georgia,serif;text-align:center;padding:28px;background:#0E0E0Cdd}
+.ui h1{font-weight:600;font-size:clamp(40px,12vw,76px);margin:0;letter-spacing:.02em}
+.ui h1 b{color:#E8B53A;font-weight:600}
+.ui p{margin:0;max-width:30ch;font-size:17px;line-height:1.45;opacity:.9}
+.ui i{color:#E8B53A}
+.ui small{opacity:.6;font-size:12px;font-family:ui-monospace,Menlo,monospace;max-width:36ch;overflow-wrap:anywhere}
+.btn{font:600 18px Georgia,serif;color:#0E0E0C;background:#E8B53A;border:0;border-radius:40px;padding:14px 34px;cursor:pointer}
+.ghost{background:transparent;color:#E8B53A;border:1px solid #E8B53A;text-decoration:none}
+.pad{position:fixed;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:18px;z-index:5}
+.pad button{width:64px;height:64px;border-radius:50%;border:1.5px solid #F2E8CF88;background:#0E0E0C99;color:#F2E8CF;font:600 22px Georgia,serif}
+.pad #hold{width:88px;height:88px;border-color:#E8B53A;color:#E8B53A;font:700 26px ui-monospace,Menlo,monospace}
+.pad #hold.on{background:#E8B53A;color:#0E0E0C}
+.paegr{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 104px)!important}
+ul.r{list-style:none;padding:0;margin:0;font:12px/1.6 ui-monospace,Menlo,monospace;text-align:left;max-height:34vh;overflow:auto}
+[hidden]{display:none!important}
+</style></head><body>
+<canvas id="c"></canvas>
+<div class="pad" id="pad" hidden><button id="L" aria-label="izquierda">◀</button><button id="hold" aria-label="mantén v|">v|</button><button id="R" aria-label="derecha">▶</button></div>
+<div class="ui" id="start">
+  <h1>ZACAPA<b>🛸</b></h1>
+  <p id="s1"></p><p id="s2"><i></i></p>
+  <button class="btn" id="go"></button>
+  <a class="btn ghost" id="home" href="https://xn--l-3fa.net/">🛩️ ORÆGN</a>
+  <small>ORÆGN · æ:///zacapa · #opensourceware</small>
+</div>
+<div class="ui" id="end" hidden>
+  <h1 id="e1"></h1><p id="e2"></p><ul class="r" id="rl"></ul><small id="head"></small>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><a class="btn ghost" id="ver" target="_blank" rel="noopener"></a><button class="btn" id="again"></button><a class="btn ghost" href="https://xn--l-3fa.net/">🛩️ ORÆGN</a></div>
+</div>
+<script src="paegr.js"></script>
+<script src="game.js"></script>
+<script>
+"use strict";
+const Q = new URLSearchParams(location.search);
+const EN = Q.get("lang") === "en" || (!Q.get("lang") && /^en/.test(navigator.language || ""));
+const T = EN ? {
+  s1: "Fly the saucer from Atitlán to Zacapa. Land on every class under the ceiba.",
+  s2: "Hold v| to land. You sign last.", go: "Take off", over: (n) => `Class in ${n}\nhold v| to land`,
+  landed: (u, n, k) => `${u}\nv| signed · ${k} students · ${n}`, left: "No signature, no landing.", storm: "Storm · energy down",
+  sun: "Sun · energy up", e1: (t, o) => `${t} of ${o} classes`, e2: (s, h) => `${s} students reached · ${h} storms`,
+  ver: "Verify last receipt", again: "Fly again", start: "ORÆGN · Zacapa🛸\nAtitlán → Zacapa · A–Z", students: "students"
+} : {
+  s1: "Vuela el platillo de Atitlán a Zacapa. Aterriza en cada clase bajo la ceiba.",
+  s2: "Mantén v| para aterrizar. Tú firmas al final.", go: "Despegar", over: (n) => `Clase en ${n}\nmantén v| para aterrizar`,
+  landed: (u, n, k) => `${u}\nv| firmado · ${k} estudiantes · ${n}`, left: "Sin firma, sin aterrizaje.", storm: "Tormenta · baja la energía",
+  sun: "Sol · sube la energía", e1: (t, o) => `${t} de ${o} clases`, e2: (s, h) => `${s} estudiantes alcanzados · ${h} tormentas`,
+  ver: "Verificar último recibo", again: "Volar otra vez", start: "ORÆGN · Zacapa🛸\nAtitlán → Zacapa · A–Z", students: "estudiantes"
+};
+document.documentElement.lang = EN ? "en" : "es";
+for (const k of ["s1", "go", "ver", "again"]) document.getElementById(k).textContent = T[k];
+document.querySelector("#s2 i").textContent = T.s2;
+
+const GOLD = "#E8B53A", CREAM = "#F2E8CF", INK = "#0E0E0C", CYAN = "#00f3ff";
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const cv = document.getElementById("c"), cx = cv.getContext("2d");
+let DPR = 1, VW = 0, VH = 0, S = 1;
+function size() { DPR = Math.min(2, devicePixelRatio || 1); VW = innerWidth; VH = innerHeight;
+  cv.width = VW * DPR; cv.height = VH * DPR; S = VW / ZACAPA.W; }
+addEventListener("resize", size); size();
+
+const pager = PAEGR.create({ space: "zacapa", genesis: "ZACAPA🛸 · GENESIS · HUMAN://ROOT · Atitlán", beep: !Q.has("mute") });
+let g = null, last = 0, input = { steer: 0, hold: false }, keys = {}, auto = Q.get("auto") === "1", running = false;
+const tease = Q.get("tease") || null;
+
+// world y → screen y: the saucer sits at 72% of the screen height; north is up
+const sy = (y) => VH * 0.72 - (y - g.state.y) * S;
+const sx = (x) => x * S;
+
+function line(w = 1.6, c = GOLD, a = 1) { cx.lineWidth = w; cx.strokeStyle = c; cx.globalAlpha = a; cx.lineCap = "round"; cx.lineJoin = "round"; }
+
+function drawGround(t) {
+  // blueprint contours: faint cream ridges drifting south as we fly north
+  line(1, CREAM, 0.07);
+  for (let i = -2; i < 14; i++) {
+    const wy = Math.floor(g.state.y / 40) * 40 + i * 40;
+    const y0 = sy(wy); cx.beginPath();
+    for (let x = 0; x <= ZACAPA.W; x += 4) { const yy = y0 + Math.sin(x * 0.11 + wy * 0.05) * 6 * S * 0.2;
+      x ? cx.lineTo(sx(x), yy) : cx.moveTo(sx(x), yy); }
+    cx.stroke();
+  }
+  // Motagua: a gold thread in the last two legs
+  const L = g.state.length; line(1.2, GOLD, 0.25); cx.beginPath();
+  for (let wy = L - 2 * ZACAPA.LEG; wy <= L + 60; wy += 6) { const x = 50 + Math.sin(wy * 0.02) * 30;
+    wy === L - 2 * ZACAPA.LEG ? cx.moveTo(sx(x), sy(wy)) : cx.lineTo(sx(x), sy(wy)); } cx.stroke();
+  // Atitlán: the lake and its three volcanoes (art)
+  const ay = sy(0); if (ay > -200 && ay < VH + 300) {
+    line(1.6, CREAM, 0.5); cx.beginPath(); cx.ellipse(sx(50), ay + 40 * S * 0.3, 40 * S, 14 * S, 0, 0, 7); cx.stroke();
+    line(1.4, GOLD, 0.8); for (const [x, h] of [[24, 16], [50, 22], [72, 18]]) { cx.beginPath();
+      cx.moveTo(sx(x - 9), ay - 6 * S * 0.3); cx.lineTo(sx(x), ay - h * S * 0.55); cx.lineTo(sx(x + 9), ay - 6 * S * 0.3); cx.stroke(); }
+  }
+  // Agua and Fuego beside Antigua, Fuego smoking
+  const an = g.state.villages.find((v) => v.id === "antigua"), vy = sy(an.y + 40);
+  if (vy > -200 && vy < VH + 200) { line(1.4, CREAM, 0.6);
+    for (const [x, h] of [[10, 20], [90, 26]]) { cx.beginPath(); cx.moveTo(sx(x - 10), vy); cx.lineTo(sx(x), vy - h * S * 0.5); cx.lineTo(sx(x + 10), vy); cx.stroke(); }
+    line(1, CREAM, 0.35); for (let k = 0; k < 4; k++) { const p = RM ? k / 4 : ((t / 1400 + k / 4) % 1);
+      cx.beginPath(); cx.arc(sx(90 + p * 8), vy - 26 * S * 0.5 - p * 30, 3 + p * 8, 0, 7); cx.stroke(); } }
+}
+
+function ceiba(x, y, k = 1) { // one continuous-feel line: trunk, buttress roots, wide umbrella crown
+  line(1.6, CREAM, 0.9); cx.beginPath();
+  cx.moveTo(x - 7 * k, y); cx.quadraticCurveTo(x - 2 * k, y - 3 * k, x - 1.5 * k, y - 22 * k);
+  cx.moveTo(x + 7 * k, y); cx.quadraticCurveTo(x + 2 * k, y - 3 * k, x + 1.5 * k, y - 22 * k);
+  cx.moveTo(x - 1.5 * k, y - 22 * k); cx.lineTo(x - 14 * k, y - 30 * k); cx.moveTo(x + 1.5 * k, y - 22 * k); cx.lineTo(x + 14 * k, y - 30 * k);
+  cx.stroke(); cx.beginPath(); cx.ellipse(x, y - 32 * k, 26 * k, 7 * k, 0, Math.PI, 0); cx.stroke();
+}
+
+function drawVillages(t) {
+  for (const v of g.state.villages) {
+    const x = sx(v.x), y = sy(v.y); if (y < -120 || y > VH + 120) continue;
+    if (v.start) continue;
+    const k = S * 0.5;
+    if (v.end) ceiba(x - 18 * k, y - 4 * k, k * 0.9), ceiba(x + 18 * k, y - 4 * k, k * 0.9); else ceiba(x, y - 4 * k, k);
+    // the class: a ring of students; dashed until taught, gold and whole after
+    const R = ZACAPA.RING * S * 0.55;
+    line(1.4, GOLD, v.taught ? 1 : 0.55); cx.setLineDash(v.taught ? [] : [4, 6]); cx.beginPath(); cx.arc(x, y, R, 0, 7); cx.stroke(); cx.setLineDash([]);
+    cx.fillStyle = v.taught ? GOLD : CREAM; cx.globalAlpha = v.taught ? 1 : 0.6;
+    for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + (v.taught && !RM ? t / 3000 : 0); cx.beginPath(); cx.arc(x + Math.cos(a) * R * 0.6, y + Math.sin(a) * R * 0.6, 2.2, 0, 7); cx.fill(); }
+    cx.globalAlpha = 0.95; cx.fillStyle = CREAM; cx.font = `italic ${Math.max(13, S * 3.4)}px Georgia,serif`; cx.textAlign = "center";
+    cx.fillText(v.name, x, y + R + 18); cx.globalAlpha = 0.55; cx.font = `italic ${Math.max(11, S * 2.6)}px Georgia,serif`;
+    cx.fillText(EN ? v.en : v.es, x, y + R + 34);
+  }
+}
+
+function drawWeather(t) {
+  for (const c of g.state.clouds) { const x = sx(c.x), y = sy(c.y); if (y < -60 || y > VH + 60) continue;
+    line(1.4, CREAM, c.hit ? 0.2 : 0.75); const r = c.rad * S * 0.5; cx.beginPath();
+    cx.arc(x - r * 0.9, y, r * 0.7, Math.PI * 0.9, Math.PI * 1.9); cx.arc(x, y - r * 0.4, r, Math.PI * 1.1, Math.PI * 1.95);
+    cx.arc(x + r * 0.9, y, r * 0.7, Math.PI * 1.2, Math.PI * 0.1); cx.lineTo(x - r * 1.5, y + r * 0.35); cx.stroke();
+    if (!c.hit && (RM || Math.floor(t / 500 + c.x) % 3 === 0)) { line(1.6, GOLD, 0.9); cx.beginPath();
+      cx.moveTo(x, y + r * 0.4); cx.lineTo(x - r * 0.3, y + r * 0.9); cx.lineTo(x + r * 0.1, y + r * 0.9); cx.lineTo(x - r * 0.2, y + r * 1.5); cx.stroke(); } }
+  for (const u of g.state.sun) { if (u.got) continue; const x = sx(u.x), y = sy(u.y); if (y < -40 || y > VH + 40) continue;
+    line(1.4, GOLD, 0.9); cx.beginPath(); cx.arc(x, y, 5, 0, 7); cx.stroke();
+    for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + (RM ? 0 : t / 2000); cx.beginPath(); cx.moveTo(x + Math.cos(a) * 8, y + Math.sin(a) * 8); cx.lineTo(x + Math.cos(a) * 12, y + Math.sin(a) * 12); cx.stroke(); } }
+}
+
+function drawSaucer(t) {
+  const s = g.state, x = sx(s.x), y = VH * 0.72, k = S * 0.55, bob = RM ? 0 : Math.sin(t / 260) * 2;
+  if (s.over) { // the beam: a gold cone that fills as v| fills
+    const p = Math.min(1, s.hold / ZACAPA.HOLD); cx.globalAlpha = 0.10 + p * 0.25; cx.fillStyle = GOLD; cx.beginPath();
+    cx.moveTo(x - 5 * k, y + 4 * k); cx.lineTo(x + 5 * k, y + 4 * k); cx.lineTo(x + 12 * k, y + 30 * k); cx.lineTo(x - 12 * k, y + 30 * k); cx.fill(); }
+  line(2, GOLD, 1); cx.beginPath(); cx.ellipse(x, y + bob, 16 * k, 4.5 * k, 0, 0, 7); cx.stroke();
+  cx.beginPath(); cx.ellipse(x, y - 2 * k + bob, 7 * k, 6 * k, 0, Math.PI, 0); cx.stroke();
+  line(1.2, CREAM, 0.6); cx.beginPath(); cx.moveTo(x - 20 * k, y + 6 * k + bob); cx.quadraticCurveTo(x, y + 11 * k + bob, x + 20 * k, y + 6 * k + bob); cx.stroke();
+  for (let i = -1; i <= 1; i++) { cx.fillStyle = (Math.floor(t / 300) + i) % 3 === 0 && !RM ? CYAN : GOLD; cx.globalAlpha = 1;
+    cx.beginPath(); cx.arc(x + i * 8 * k, y + 1.5 * k + bob, 1.6 * k, 0, 7); cx.fill(); }
+}
+
+function drawHUD() {
+  const s = g.state, m = 16, w = VW - 2 * m, top = Math.max(14, parseInt(getComputedStyle(document.body).paddingTop) || 0) + 14;
+  cx.globalAlpha = 1; cx.fillStyle = CREAM; cx.textAlign = "left"; cx.font = "600 15px Georgia,serif"; cx.fillText("ZACAPA🛸", m, top + 4);
+  cx.textAlign = "right"; cx.font = "13px ui-monospace,Menlo,monospace"; cx.fillText(`${s.students} ${T.students} · 📟 ${pager.receipts.length}`, VW - m, top + 4);
+  // A–Z route line with a dot per village
+  const ry = top + 22; line(1, CREAM, 0.35); cx.beginPath(); cx.moveTo(m, ry); cx.lineTo(m + w, ry); cx.stroke();
+  line(2, GOLD, 1); cx.beginPath(); cx.moveTo(m, ry); cx.lineTo(m + w * s.y / s.length, ry); cx.stroke();
+  for (const v of s.villages) { const px = m + w * v.y / s.length; cx.fillStyle = v.taught || v.start ? GOLD : INK; cx.strokeStyle = GOLD; cx.globalAlpha = 1;
+    cx.beginPath(); cx.arc(px, ry, 3.5, 0, 7); cx.fill(); cx.stroke(); }
+  cx.fillStyle = CREAM; cx.globalAlpha = 0.6; cx.font = "italic 11px Georgia,serif"; cx.textAlign = "left"; cx.fillText("A · Atitlán", m, ry + 16);
+  cx.textAlign = "right"; cx.fillText("Zacapa · Z", m + w, ry + 16);
+  // energy
+  line(1, CREAM, 0.35); cx.strokeRect(m, ry + 24, 90, 5); cx.globalAlpha = 1; cx.fillStyle = s.energy > 0.3 ? GOLD : "#ff6b5a"; cx.fillRect(m, ry + 24, 90 * s.energy, 5);
+}
+
+function frame(now) {
+  if (!running) return;
+  const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+  let inp = auto ? ZACAPA.autopilot(g) : { steer: (keys.ArrowRight || keys.R ? 1 : 0) - (keys.ArrowLeft || keys.L ? 1 : 0) + input.steer, hold: input.hold || !!keys[" "] };
+  document.getElementById("hold").classList.toggle("on", !!inp.hold);
+  for (const e of g.step(dt, inp)) onEvent(e);
+  cx.setTransform(DPR, 0, 0, DPR, 0, 0); cx.globalAlpha = 1; cx.fillStyle = INK; cx.fillRect(0, 0, VW, VH);
+  drawGround(now); drawVillages(now); drawWeather(now); drawSaucer(now); drawHUD();
+  if (!g.state.done) requestAnimationFrame(frame);
+}
+
+function onEvent(e) {
+  const v = e.id && g.state.villages.find((x) => x.id === e.id);
+  if (e.type === "over") pager.page({ from: "æ2 · " + v.name, msg: T.over(v.name), tier: "ae2", sticky: true });
+  else if (e.type === "sign") pager.sign(e.p);
+  else if (e.type === "left") { if (e.p > 0) pager.page({ from: "HUMAN://ROOT", msg: T.left, tier: "no" }); else pager.clear(); }
+  else if (e.type === "landed") pager.receipt({ tier: "æ2", village: e.id, students: e.students, authority: "principal · human hold v|" })
+    .then((r) => pager.page({ from: "v| · " + e.name, msg: T.landed(r.uri, e.name, e.students), ms: 2600 }));
+  else if (e.type === "storm") pager.page({ from: "☁ " + (EN ? "weather" : "clima"), msg: T.storm, tier: "no", ms: 1200 });
+  else if (e.type === "sun") pager.page({ from: "☀", msg: T.sun, ms: 1000 });
+  else if (e.type === "arrive") setTimeout(() => end(e), 900);
+}
+
+async function end(e) {
+  running = false; document.getElementById("pad").hidden = true; pager.clear();
+  await pager.receipt({ tier: "æ1", arrive: "zacapa", taught: e.taught, of: e.of, students: e.students });
+  const rs = pager.receipts, lastR = rs[rs.length - 1];
+  document.getElementById("e1").textContent = T.e1(e.taught, e.of);
+  document.getElementById("e2").textContent = T.e2(e.students, e.hits);
+  document.getElementById("rl").innerHTML = rs.map((r) => `<li>${r.uri} · ${r.tier} · ${r.village || r.arrive} · #${r.hash.slice(0, 8)}</li>`).join("");
+  document.getElementById("head").textContent = pager.ae;
+  document.getElementById("ver").href = pager.link(lastR);
+  document.getElementById("end").hidden = false;
+  window.__z.result = { taught: e.taught, of: e.of, receipts: rs.length, head: pager.ae, link: pager.link(lastR) };
+}
+
+function start() {
+  g = ZACAPA.createGame({ seed: +(Q.get("seed") || 2027), tease });
+  window.__z = { g, pager, result: null };
+  document.getElementById("start").hidden = true; document.getElementById("end").hidden = true;
+  document.getElementById("pad").hidden = auto; running = true; last = 0;
+  pager.page({ from: "ORÆGN", msg: T.start, ms: 2400 });
+  requestAnimationFrame(frame);
+}
+document.getElementById("go").onclick = start;
+document.getElementById("again").onclick = () => location.reload();
+addEventListener("keydown", (e) => { keys[e.key] = true; if (e.key === " ") e.preventDefault(); if (e.key === "Enter" && !running && !g) start(); });
+addEventListener("keyup", (e) => { keys[e.key] = false; });
+const press = (id, k) => { const b = document.getElementById(id);
+  b.addEventListener("pointerdown", (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); k === "hold" ? (input.hold = true) : (keys[k] = true); });
+  for (const ev of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(ev, () => { k === "hold" ? (input.hold = false) : (keys[k] = false); }); };
+press("L", "L"); press("R", "R"); press("hold", "hold");
+// drag anywhere above the pad to steer toward the finger
+cv.addEventListener("pointermove", (e) => { if (!running || !e.buttons || !g) return; const d = e.clientX / S - g.state.x; input.steer = Math.abs(d) < 1 ? 0 : Math.sign(d) * Math.min(1, Math.abs(d) / 8); });
+cv.addEventListener("pointerup", () => { input.steer = 0; });
+if (auto) start();
+</script>
+</body></html>
