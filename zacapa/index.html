@@ -53,6 +53,7 @@ ul.r{list-style:none;padding:0;margin:0;font:12px/1.6 ui-monospace,Menlo,monospa
 <script src="paegr.js"></script>
 <script src="game.js"></script>
 <script src="../passport.js"></script>
+<script src="../guia.js"></script>
 <script src="voices.js"></script>
 <script>
 "use strict";
@@ -189,8 +190,9 @@ function frame(now) {
   if (!running) return;
   const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
   let inp = auto ? ZACAPA.autopilot(g) : { steer: (keys.ArrowRight || keys.R ? 1 : 0) - (keys.ArrowLeft || keys.L ? 1 : 0) + input.steer, hold: input.hold || !!keys[" "] };
+  if (window.GUIA) inp = GUIA.input(inp, () => ZACAPA.autopilot(g), dt);
   document.getElementById("hold").classList.toggle("on", !!inp.hold);
-  for (const e of g.step(dt, inp)) onEvent(e);
+  for (const e of g.step(dt, inp)) { if (window.GUIA) GUIA.event(e); onEvent(e); }
   cx.setTransform(DPR, 0, 0, DPR, 0, 0); cx.globalAlpha = 1; cx.fillStyle = INK; cx.fillRect(0, 0, VW, VH);
   drawGround(now); drawVillages(now); drawWeather(now); drawSaucer(now); drawHUD();
   if (!g.state.done) requestAnimationFrame(frame);
@@ -235,6 +237,7 @@ async function end(e) {
 })();
 function start() {
   g = ZACAPA.createGame({ seed: +(Q.get("seed") || 2027), tease });
+  if (window.GUIA) GUIA.begin("zacapa", auto);
   window.__z = { g, pager, result: null };
   document.getElementById("start").hidden = true; document.getElementById("end").hidden = true;
   document.getElementById("pad").hidden = auto; running = true; last = 0;
