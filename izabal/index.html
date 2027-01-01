@@ -1,0 +1,242 @@
+<!doctype html>
+<!-- IZABAL🚤 · ORÆGN stage · MIT © 2027 Yæl Méndez · L:// Instituto Luterano Latinoamericano · #opensourceware
+     Rules: game.js (tested in node). Pager + receipts: paegr.js 0.3.0 (the chassis, loaded, not pasted).
+     This file only draws and listens. Many agents. One principal. -->
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>IZABAL🚤 · ORÆGN</title>
+<meta name="description" content="Lancha por el Lago de Izabal y el Río Dulce hasta Livingston. Corriente adaptativa, atraque con v|, cuidado de manatíes.">
+<meta name="theme-color" content="#0E0E0C">
+<link rel="canonical" href="https://xn--l-3fa.net/izabal/">
+<meta property="og:type" content="website"><meta property="og:url" content="https://xn--l-3fa.net/izabal/">
+<meta property="og:title" content="IZABAL🚤 · ORÆGN · De El Estor a Livingston">
+<meta property="og:description" content="Lleva la lancha de El Estor a Livingston por el Río Dulce. Atraca con v|, baja la velocidad por los manatíes. #opensourceware">
+<style>
+html,body{margin:0;height:100%;background:#0E0E0C;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{display:block;width:100vw;height:100dvh}
+.ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#F2E8CF;
+ font-family:"Libre Caslon Text","EB Garamond",Georgia,serif;text-align:center;padding:28px;background:#0E0E0Cdd}
+.ui h1{font-weight:600;font-size:clamp(40px,12vw,76px);margin:0;letter-spacing:.02em}
+.ui h1 b{color:#E8B53A;font-weight:600}
+.ui p{margin:0;max-width:30ch;font-size:17px;line-height:1.45;opacity:.9}
+.ui i{color:#E8B53A}
+.ui small{opacity:.6;font-size:12px;font-family:ui-monospace,Menlo,monospace;max-width:36ch;overflow-wrap:anywhere}
+.btn{font:600 18px Georgia,serif;color:#0E0E0C;background:#E8B53A;border:0;border-radius:40px;padding:14px 34px;cursor:pointer}
+.ghost{background:transparent;color:#E8B53A;border:1px solid #E8B53A;text-decoration:none}
+.pad{position:fixed;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:18px;z-index:5}
+.pad button{width:64px;height:64px;border-radius:50%;border:1.5px solid #F2E8CF88;background:#0E0E0C99;color:#F2E8CF;font:600 22px Georgia,serif}
+.pad #hold{width:88px;height:88px;border-color:#E8B53A;color:#E8B53A;font:700 26px ui-monospace,Menlo,monospace}
+.pad #hold.on{background:#E8B53A;color:#0E0E0C}
+.paegr{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 104px)!important}
+ul.r{list-style:none;padding:0;margin:0;font:12px/1.6 ui-monospace,Menlo,monospace;text-align:left;max-height:34vh;overflow:auto}
+[hidden]{display:none!important}
+</style></head><body>
+<canvas id="c"></canvas>
+<div class="pad" id="pad" hidden><button id="L" aria-label="izquierda">◀</button><button id="hold" aria-label="v| frena y atraca">v|</button><button id="R" aria-label="derecha">▶</button></div>
+<div class="ui" id="start">
+  <h1>IZABAL<b>🚤</b></h1>
+  <p id="s1"></p><p id="s2"><i></i></p>
+  <button class="btn" id="go"></button>
+  <button class="btn ghost" id="vo" style="margin-top:10px;font-size:13px;opacity:.9"></button>
+  <p id="vos" style="font:12px ui-monospace,Menlo,monospace;opacity:.7;margin:8px 0 0"></p>
+  <a class="btn ghost" id="home" href="https://xn--l-3fa.net/">🛩️ ORÆGN</a>
+  <small>ORÆGN · æ:///izabal · #opensourceware</small>
+</div>
+<div class="ui" id="end" hidden>
+  <h1 id="e1"></h1><p id="e2"></p><ul class="r" id="rl"></ul><small id="head"></small>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><a class="btn ghost" id="ver" target="_blank" rel="noopener"></a><button class="btn" id="again"></button><a class="btn ghost" href="https://xn--l-3fa.net/">🛩️ ORÆGN</a></div>
+</div>
+<script src="paegr.js"></script>
+<script src="game.js"></script>
+<script src="voices.js"></script>
+<script src="../passport.js"></script>
+<script>
+"use strict";
+const Q = new URLSearchParams(location.search);
+const EN = Q.get("lang") === "en" || (!Q.get("lang") && /^en/.test(navigator.language || ""));
+const T = EN ? {
+  s1: "Take the lancha from El Estor across Lake Izabal and down the Río Dulce to Livingston. The current adapts so you win about 80% of the time; the rule is on screen.",
+  s2: "v| slows. At a dock, v| moors. Among the manatees, go slow.", go: "Cast off",
+  dock: (n) => `Dock at ${n}\nright bank, slow, hold v|`, moored: (u, n, p) => `${u}\nv| moored · ${n} · ${p} aboard`, missed: "No signature, no passengers.",
+  zone: "El Golfete · manatees\nmax 40% speed", zoneOut: "Out of the reserve. Full speed.", manatee: "Too fast among manatees", hit: (l) => `Bump · water eases · level ${l}`,
+  e1: (m, p) => `${m} docks · ${p} passengers`, e2: (t, c, n, man, l) => `${t} s · ${c} of ${n} clean · manatees ${man ? "✗ " + man : "✓"} · level ${l}`,
+  ver: "Verify last receipt", again: "Sail again", start: "ORÆGN · IZABAL🚤\nEl Estor → Livingston", level: "level", clean: "clean", goal: "goal 80%", kn: "kn", pax: "aboard",
+  vo: { off: "🗣️ Voices: a model on your phone (big one-time download)", no: "🗣️ Voices need WebGPU; passengers keep their written lines", load: (p) => `loading model · ${Math.round(p * 100)}%`, ready: "🗣️ Voices on · the model talks, the rules decide", fail: "Could not load the model; written lines it is" },
+  who: "passenger"
+} : {
+  s1: "Lleva la lancha de El Estor por el Lago de Izabal y el Río Dulce hasta Livingston. La corriente se adapta para que ganes cerca del 80%; la regla está a la vista.",
+  s2: "v| frena. En el muelle, v| atraca. Entre manatíes, despacio.", go: "Zarpar",
+  dock: (n) => `Muelle de ${n}\norilla derecha, despacio, mantén v|`, moored: (u, n, p) => `${u}\nv| atracado · ${n} · suben ${p}`, missed: "Sin firma, sin pasajeros.",
+  zone: "El Golfete · manatíes\nmáximo 40% de velocidad", zoneOut: "Fuera del biotopo. Velocidad libre.", manatee: "Demasiado rápido entre manatíes", hit: (l) => `Golpe · el agua se calma · nivel ${l}`,
+  e1: (m, p) => `${m} muelles · ${p} pasajeros`, e2: (t, c, n, man, l) => `${t} s · ${c} de ${n} limpios · manatíes ${man ? "✗ " + man : "✓"} · nivel ${l}`,
+  ver: "Verificar último recibo", again: "Zarpar otra vez", start: "ORÆGN · IZABAL🚤\nEl Estor → Livingston", level: "nivel", clean: "limpios", goal: "meta 80%", kn: "nudos", pax: "a bordo",
+  vo: { off: "🗣️ Voces: un modelo en tu teléfono (descarga grande, una vez)", no: "🗣️ Las voces necesitan WebGPU; los pasajeros usan sus líneas escritas", load: (p) => `cargando modelo · ${Math.round(p * 100)}%`, ready: "🗣️ Voces encendidas · el modelo habla, las reglas deciden", fail: "No se pudo cargar el modelo; quedan las líneas escritas" },
+  who: "pasajero"
+};
+document.documentElement.lang = EN ? "en" : "es";
+for (const k of ["s1", "go", "ver", "again"]) document.getElementById(k).textContent = T[k];
+document.querySelector("#s2 i").textContent = T.s2;
+
+const GOLD = "#E8B53A", CREAM = "#F2E8CF", INK = "#0E0E0C", CYAN = "#00f3ff", RED = "#ff5a4a", GREEN = "#3DDC84", WATER = "#0b1416";
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const cv = document.getElementById("c"), cx = cv.getContext("2d");
+let DPR = 1, VW = 0, VH = 0;
+function size() { DPR = Math.min(2, devicePixelRatio || 1); VW = innerWidth; VH = innerHeight; cv.width = VW * DPR; cv.height = VH * DPR; }
+addEventListener("resize", size); size();
+
+const pager = PAEGR.create({ space: "izabal", genesis: "IZABAL🚤 · GENESIS · HUMAN://ROOT · El Estor", beep: !Q.has("mute") });
+let g = null, last = 0, input = { steer: 0, hold: false }, keys = {}, auto = Q.get("auto") === "1", running = false, camX = 0;
+const tease = Q.get("tease") || null;
+const K = () => Math.min(VW, 520) / 1250, BOATY = () => VH * 0.72;
+function line(w = 1.6, c = GOLD, a = 1) { cx.lineWidth = w; cx.strokeStyle = c; cx.globalAlpha = a; cx.lineCap = "round"; cx.lineJoin = "round"; }
+const SX = (wx) => VW / 2 + (wx - camX) * K(), SY = (wy) => BOATY() - (wy - g.state.y) * K(), WY = (sy) => g.state.y + (BOATY() - sy) / K();
+const hash = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+
+function drawWorld(t) {
+  const s = g.state;
+  cx.globalAlpha = 1; cx.fillStyle = INK; cx.fillRect(0, 0, VW, VH);
+  // water body
+  cx.fillStyle = WATER; cx.beginPath();
+  for (let sy = -10; sy <= VH + 10; sy += 8) { const wy = WY(sy); sy < 0 ? cx.moveTo(SX(IZABAL.center(wy) - IZABAL.width(wy) / 2), sy) : cx.lineTo(SX(IZABAL.center(wy) - IZABAL.width(wy) / 2), sy); }
+  for (let sy = VH + 10; sy >= -10; sy -= 8) { const wy = WY(sy); cx.lineTo(SX(IZABAL.center(wy) + IZABAL.width(wy) / 2), sy); }
+  cx.fill();
+  // current streaks: the river runs to the sea
+  line(1, CREAM, 0.18); cx.beginPath();
+  const y0 = Math.floor(WY(VH) / 160) * 160;
+  for (let wy = y0; wy < WY(0); wy += 160) for (let j = 0; j < 4; j++) { const h = hash(wy * 0.01 + j), w = IZABAL.width(wy);
+    const wx = IZABAL.center(wy) + (h - 0.5) * w * 0.85, off = RM ? 0 : (t / 1000 * 60 + h * 300) % 160, yy = SY(wy + off);
+    cx.moveTo(SX(wx), yy); cx.lineTo(SX(wx), yy + 10 + h * 10); }
+  cx.stroke();
+  // banks and jungle
+  for (const side of [-1, 1]) { line(2, GOLD, 0.95); cx.beginPath();
+    for (let sy = -10; sy <= VH + 10; sy += 6) { const wy = WY(sy), x = SX(IZABAL.center(wy) + side * IZABAL.width(wy) / 2); sy < 0 ? cx.moveTo(x, sy) : cx.lineTo(x, sy); } cx.stroke();
+    line(1.2, GREEN, 0.45); cx.beginPath();
+    for (let wy = y0; wy < WY(0); wy += 160) { const h = hash(wy * 0.013 + side), x = SX(IZABAL.center(wy) + side * (IZABAL.width(wy) / 2 + 60 + h * 220)), y = SY(wy);
+      cx.moveTo(x - 6, y); cx.lineTo(x, y - 9); cx.lineTo(x + 6, y); cx.moveTo(x, y - 9); cx.lineTo(x, y + 4); } cx.stroke(); }
+  // manatee reserve
+  const zf = IZABAL.ZONE, zy1 = zf.from * IZABAL.L, zy2 = zf.to * IZABAL.L;
+  for (const zy of [zy1, zy2]) { const y = SY(zy); if (y < -20 || y > VH + 20) continue; const c = IZABAL.center(zy), w = IZABAL.width(zy);
+    line(1.4, CYAN, 0.8); cx.setLineDash([6, 8]); cx.beginPath(); cx.moveTo(SX(c - w / 2), y); cx.lineTo(SX(c + w / 2), y); cx.stroke(); cx.setLineDash([]); }
+  for (let i = 0; i < 9; i++) { const wy = zy1 + (i + 0.5) * (zy2 - zy1) / 9, y = SY(wy); if (y < -40 || y > VH + 40) continue;
+    const c = IZABAL.center(wy), w = IZABAL.width(wy), x = SX(c + (hash(i + 3) - 0.5) * w * 0.7 + Math.sin(t / 1400 + i) * 40), k = K() * 1.1;
+    line(1.4, CYAN, 0.55); cx.beginPath(); cx.ellipse(x, y, 70 * k, 26 * k, 0.2, 0, 7); cx.moveTo(x - 70 * k, y); cx.lineTo(x - 100 * k, y - 16 * k); cx.lineTo(x - 100 * k, y + 16 * k); cx.closePath(); cx.stroke(); }
+  // landmarks: Castillo de San Felipe, the bridge, Livingston
+  for (const d of s.docks) { const y = SY(d.y); if (y < -140 || y > VH + 140) continue; const c = IZABAL.center(d.y), w = IZABAL.width(d.y), k = K();
+    if (!d.start) { const px = SX(c + w / 2); line(2, CYAN, d.moored ? 0.4 : 1); cx.strokeRect(px - 170 * k, y - 30 * k, 170 * k, 60 * k);
+      cx.beginPath(); for (let q = 0; q < 4; q++) { cx.moveTo(px - (20 + q * 45) * k, y + 30 * k); cx.lineTo(px - (20 + q * 45) * k, y + 50 * k); } cx.stroke(); }
+    cx.globalAlpha = 1; cx.fillStyle = d.moored && !d.start ? CYAN : CREAM; cx.font = "600 13px Georgia,serif"; cx.textAlign = "right";
+    cx.fillText(d.name + (d.moored || d.start || d.end ? "" : " · v|"), Math.min(VW - 8, SX(c + w / 2) + 0), y - 44 * k - 6);
+    if (d.id === "sanfelipe") { const fx = SX(c - w / 2 - 240), fs = 160 * k; line(1.8, CREAM, 0.9); cx.strokeRect(fx - fs / 2, y - fs / 2, fs, fs);
+      for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { cx.beginPath(); cx.arc(fx + a * fs / 2, y + b * fs / 2, fs * 0.16, 0, 7); cx.stroke(); } }
+    if (d.id === "riodulce") { const by = SY(d.y + 500); line(2.4, CREAM, 0.9); cx.beginPath(); cx.moveTo(SX(c - w / 2 - 200), by); cx.lineTo(SX(c + w / 2 + 200), by); cx.stroke();
+      line(1.2, CREAM, 0.6); cx.beginPath(); for (let q = -3; q <= 3; q++) { const bx = SX(c + q * w / 8); cx.moveTo(bx, by); cx.lineTo(bx, by + 10); } cx.stroke(); }
+    if (d.end) { line(1.6, CREAM, 0.85); for (let q = 0; q < 6; q++) { const hx = SX(c + (q - 2.5) * 180), hy = y - 120 * k; cx.beginPath();
+      cx.moveTo(hx - 24 * k, hy); cx.lineTo(hx - 24 * k, hy - 30 * k); cx.lineTo(hx, hy - 50 * k); cx.lineTo(hx + 24 * k, hy - 30 * k); cx.lineTo(hx + 24 * k, hy); cx.stroke(); }
+      cx.fillStyle = CYAN; cx.globalAlpha = 0.9; cx.textAlign = "center"; cx.font = "700 14px ui-monospace,Menlo,monospace"; cx.fillText(EN ? "CARIBBEAN" : "CARIBE", SX(c), y - 200 * K()); }
+  }
+  // logs and cayucos
+  for (const b of s.obs) { const y = SY(b.y); if (y < -30 || y > VH + 30) continue; const x = SX(b.x), k = K();
+    if (b.kind === "log") { line(Math.max(2, 14 * k), "#8a6a3a", 0.95); cx.beginPath(); cx.moveTo(x - 90 * k, y); cx.lineTo(x + 90 * k, y + 8 * k); cx.stroke();
+      line(1, CREAM, 0.5); cx.beginPath(); cx.moveTo(x - 60 * k, y); cx.lineTo(x - 40 * k, y + 2 * k); cx.stroke(); }
+    else { line(1.6, CREAM, 0.9); cx.beginPath(); cx.moveTo(x - 80 * k, y); cx.quadraticCurveTo(x, y - 18 * k, x + 80 * k, y); cx.quadraticCurveTo(x, y + 18 * k, x - 80 * k, y); cx.stroke();
+      cx.globalAlpha = 1; cx.fillStyle = GOLD; cx.beginPath(); cx.arc(x + 10 * k, y, 7 * k, 0, 7); cx.fill(); } }
+}
+
+function drawBoat(t) {
+  const s = g.state, x = SX(s.x), y = BOATY(), k = K() * 1.2, tilt = Math.max(-0.35, Math.min(0.35, s.vx / 1400)), sp = s.speed / IZABAL.VMAX;
+  // wake
+  line(1.2, CREAM, 0.35 + 0.3 * sp); cx.beginPath(); const wl = 14 + 70 * sp;
+  cx.moveTo(x - 22 * k, y + 60 * k); cx.lineTo(x - 22 * k - wl * 0.5 * k, y + (60 + wl) * k); cx.moveTo(x + 22 * k, y + 60 * k); cx.lineTo(x + 22 * k + wl * 0.5 * k, y + (60 + wl) * k); cx.stroke();
+  cx.save(); cx.translate(x, y); cx.rotate(tilt);
+  line(2.2, GOLD, 1); cx.beginPath(); cx.moveTo(0, -80 * k); cx.quadraticCurveTo(34 * k, -30 * k, 30 * k, 60 * k); cx.lineTo(-30 * k, 60 * k); cx.quadraticCurveTo(-34 * k, -30 * k, 0, -80 * k); cx.stroke();
+  line(1.4, CREAM, 0.8); for (const by of [-10, 14, 38]) { cx.beginPath(); cx.moveTo(-24 * k, by * k); cx.lineTo(24 * k, by * k); cx.stroke(); }
+  cx.strokeRect(-9 * k, 58 * k, 18 * k, 16 * k);
+  const br = g.__hold; cx.globalAlpha = 1; cx.fillStyle = br ? RED : CYAN; cx.shadowColor = cx.fillStyle; cx.shadowBlur = br ? 16 : 8; cx.fillRect(-2 * k, -60 * k, 4 * k, 44 * k);
+  cx.restore();
+}
+
+function drawHUD() {
+  const s = g.state, m = 16, w = VW - 2 * m, top = 18, inZ = IZABAL.inZone(s.y), fast = inZ && s.speed > IZABAL.VMAX * IZABAL.MANATEE_MAX;
+  cx.globalAlpha = 1; cx.fillStyle = CREAM; cx.textAlign = "left"; cx.font = "600 15px Georgia,serif"; cx.fillText("IZABAL🚤", m, top + 4);
+  cx.textAlign = "right"; cx.font = "13px ui-monospace,Menlo,monospace"; cx.fillStyle = fast ? RED : CREAM;
+  cx.fillText(`${Math.round(s.speed / IZABAL.VMAX * 32)} ${T.kn} · ${s.passengers} ${T.pax} · 📟 ${pager.receipts.length}`, VW - m, top + 4);
+  const ry = top + 22, end = s.docks[s.docks.length - 1].y;
+  line(1, CREAM, 0.35); cx.beginPath(); cx.moveTo(m, ry); cx.lineTo(m + w, ry); cx.stroke();
+  line(5, CYAN, 0.25); cx.beginPath(); cx.moveTo(m + w * IZABAL.ZONE.from * IZABAL.L / end, ry); cx.lineTo(m + w * IZABAL.ZONE.to * IZABAL.L / end, ry); cx.stroke();
+  line(2, GOLD, 1); cx.beginPath(); cx.moveTo(m, ry); cx.lineTo(m + w * Math.min(1, s.y / end), ry); cx.stroke();
+  for (const d of s.docks) { const px = m + w * d.y / end; cx.globalAlpha = 1; cx.fillStyle = d.moored ? CYAN : INK; cx.strokeStyle = CYAN; cx.beginPath(); cx.rect(px - 3.5, ry - 3.5, 7, 7); cx.fill(); cx.stroke(); }
+  cx.fillStyle = CREAM; cx.globalAlpha = 0.6; cx.font = "italic 11px Georgia,serif"; cx.textAlign = "left"; cx.fillText("El Estor", m, ry + 16); cx.textAlign = "right"; cx.fillText("Livingston", m + w, ry + 16);
+  const cl = s.outcomes.filter(Boolean).length, n = s.outcomes.length;
+  cx.globalAlpha = 0.9; cx.fillStyle = CREAM; cx.font = "12px ui-monospace,Menlo,monospace"; cx.fillText(`${T.level} ${s.level.toFixed(2)} · ${T.clean} ${cl}/${n} · ${T.goal}`, VW - m, ry + 36);
+  for (let i = 0; i < 10; i++) { const o = s.outcomes[i]; cx.globalAlpha = o == null ? 0.25 : 1; cx.fillStyle = o == null ? CREAM : o ? GOLD : RED; cx.fillRect(VW - m - 10 * 9 + i * 9 - 4, ry + 44, 6, 6); }
+  if (inZ) { cx.globalAlpha = 1; cx.textAlign = "left"; cx.fillStyle = fast ? RED : CYAN; cx.font = "700 12px ui-monospace,Menlo,monospace"; cx.fillText((EN ? "manatees · max 40%" : "manatíes · máx 40%"), m, ry + 60); }
+}
+
+function frame(now) {
+  if (!running) return;
+  const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+  const inp = auto ? IZABAL.autopilot(g) : { steer: (keys.ArrowRight || keys.R ? 1 : 0) - (keys.ArrowLeft || keys.L ? 1 : 0) + input.steer, hold: input.hold || !!keys[" "] || !!keys.ArrowDown };
+  g.__hold = inp.hold; document.getElementById("hold").classList.toggle("on", !!inp.hold);
+  for (const e of g.step(dt, inp)) onEvent(e);
+  const target = (IZABAL.center(g.state.y) + g.state.x) / 2; camX += (target - camX) * Math.min(1, dt * 3);
+  cx.setTransform(DPR, 0, 0, DPR, 0, 0); drawWorld(now); drawBoat(now); drawHUD();
+  if (!g.state.done) requestAnimationFrame(frame);
+}
+
+function onEvent(e) {
+  const d = e.id && g.state.docks.find((x) => x.id === e.id);
+  if (e.type === "dockzone") pager.page({ from: "æ2 · " + d.name, msg: T.dock(d.name), tier: "ae2", sticky: true });
+  else if (e.type === "sign") pager.sign(e.p);
+  else if (e.type === "dockmissed") { if (e.p > 0) pager.page({ from: "HUMAN://ROOT", msg: T.missed, tier: "no" }); else pager.clear(); }
+  else if (e.type === "moored") pager.receipt({ tier: "æ2", dock: e.id, boarded: e.boarded, authority: "principal · human hold v|" }).then((r) => {
+    pager.page({ from: "v| · " + e.name, msg: T.moored(r.uri, e.name, e.boarded), ms: 2600 });
+    if (window.VOICES && d) VOICES.ask(d, EN).then((q) => setTimeout(() => pager.page({ from: "🗣️ " + T.who + " · " + e.name, msg: q.text, ms: 3600 }), 2700)); });
+  else if (e.type === "zone") pager.page({ from: "🌿 Chocón Machacas", msg: e.in ? T.zone : T.zoneOut, tier: e.in ? "ae2" : undefined, ms: 2400 });
+  else if (e.type === "manatee") pager.page({ from: "🌿 " + (EN ? "manatees" : "manatíes"), msg: T.manatee, tier: "no", ms: 1600 });
+  else if ((e.type === "hit" || e.type === "bank") && !g.state.atDock) pager.page({ from: "🚤", msg: T.hit(e.level.toFixed(2)), tier: "no", ms: 1300 });
+  else if (e.type === "arrive") setTimeout(() => end(e), 900);
+}
+
+async function end(e) {
+  running = false; document.getElementById("pad").hidden = true; pager.clear();
+  const vr = window.VOICES ? VOICES.record() : { voices: "written" };
+  await pager.receipt({ tier: "æ1", arrive: "livingston", seconds: e.t, moored: e.moored, passengers: e.passengers, clean: e.clean, met: e.met, manatee: e.manatee, level: +e.level.toFixed(2), voices: vr.voices });
+  const rs = pager.receipts, lastR = rs[rs.length - 1];
+  document.getElementById("e1").textContent = T.e1(e.moored, e.passengers);
+  document.getElementById("e2").textContent = T.e2(e.t.toFixed(1), e.clean, e.met, e.manatee, e.level.toFixed(2));
+  document.getElementById("rl").innerHTML = rs.map((r) => `<li>${r.uri} · ${r.tier} · ${r.dock || r.arrive} · #${r.hash.slice(0, 8)}</li>`).join("");
+  document.getElementById("head").textContent = pager.ae;
+  document.getElementById("ver").href = pager.link(lastR);
+  document.getElementById("end").hidden = false;
+  window.__i.result = { moored: e.moored, passengers: e.passengers, clean: e.clean, met: e.met, manatee: e.manatee, level: e.level, receipts: rs.length, head: pager.ae, link: pager.link(lastR) };
+  if (window.PASSPORT) PASSPORT.stamp("izabal", { result: Object.assign({ moored: e.moored, passengers: e.passengers, clean: e.clean, met: e.met, manatee: e.manatee }, vr), level: e.level, receipts: rs.length, head: pager.ae })
+    .then((s) => (window.__i.stamp = s)).catch((err) => (window.__i.stampError = String(err)));
+}
+
+function start() {
+  g = IZABAL.createGame({ seed: +(Q.get("seed") || 1652), tease }); camX = IZABAL.center(0);
+  window.__i = { g, pager, result: null };
+  document.getElementById("start").hidden = true; document.getElementById("end").hidden = true;
+  document.getElementById("pad").hidden = auto; running = true; last = 0;
+  pager.page({ from: "ORÆGN", msg: T.start, ms: 2400 });
+  requestAnimationFrame(frame);
+}
+(function voicesUI() {
+  const b = document.getElementById("vo"), st = document.getElementById("vos"); if (!b || !window.VOICES) return;
+  if (!VOICES.supported()) { b.textContent = T.vo.no; b.disabled = true; b.style.opacity = .5; return; }
+  b.textContent = T.vo.off;
+  b.onclick = async () => { b.disabled = true; st.textContent = T.vo.load(0); const ok = await VOICES.enable((p) => { st.textContent = T.vo.load(p); }); st.textContent = ""; b.textContent = ok ? T.vo.ready : T.vo.fail; };
+})();
+document.getElementById("go").onclick = start;
+document.getElementById("again").onclick = () => location.reload();
+addEventListener("keydown", (e) => { keys[e.key] = true; if (e.key === " " || e.key.startsWith("Arrow")) e.preventDefault(); if (e.key === "Enter" && !running && !g) start(); });
+addEventListener("keyup", (e) => { keys[e.key] = false; });
+const press = (id, k) => { const b = document.getElementById(id);
+  b.addEventListener("pointerdown", (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); k === "hold" ? (input.hold = true) : (keys[k] = true); });
+  for (const ev of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(ev, () => { k === "hold" ? (input.hold = false) : (keys[k] = false); }); };
+press("L", "L"); press("R", "R"); press("hold", "hold");
+cv.addEventListener("pointermove", (e) => { if (!running || !e.buttons || !g) return; const d = (e.clientX - SX(g.state.x)) / (VW * 0.25); input.steer = Math.abs(d) < 0.05 ? 0 : Math.max(-1, Math.min(1, d)); });
+cv.addEventListener("pointerup", () => { input.steer = 0; });
+if (auto) start();
+</script>
+</body></html>
