@@ -1,4 +1,4 @@
-/*! ORÆGN 🎓 guia.js 0.1.0 · wætz and Asimov teach you to play · MIT © 2027 Yæl Méndez · L:// Instituto Luterano Latinoamericano · #opensourceware
+/*! ORÆGN 🎓 guia.js 0.2.0 · wætz and Asimov teach you to play · MIT © 2027 Yæl Méndez · L:// Instituto Luterano Latinoamericano · #opensourceware
  *  Asimov (the agent) flies first with the game's own tested autopilot, but never signs: v| is yours.
  *  wætz (your twin) explains each step in words; you repeat it, and the step is done only when the rules see it.
  *  Steps: 1 watch Asimov · 2 steer both ways · 3 hold v| 1.2 s · 4 the game's own goal, once.
@@ -23,6 +23,9 @@
     s1: "Asimov vuela primero. Mira la línea. Él nunca firma: v| es tuyo.", s2: "Tu turno. Gira a la izquierda y a la derecha.", s3: "Ahora mantén v| hasta llenar la barra.",
     done: "Ya sabes jugar. wætz y Asimov vuelan contigo.", skip: "Saltar", step: "paso", signNote: "Asimov guía, tú firmas"
   };
+  // 0.2.0: goals for new doors come from /juegos.json ("guia" field), so a new game needs no edit here
+  try { if (typeof fetch === "function") fetch("/juegos.json", { cache: "no-store" }).then((r) => r.json()).then((j) => { for (const g of (j && j.juegos) || [])
+    if (g && g.guia && g.guia.ev && !GOALS[g.id]) GOALS[g.id] = { ev: String(g.guia.ev), es: String(g.guia.es || ""), en: String(g.guia.en || "") }; }).catch(() => {}); } catch (e) {}
   let st = null, el = null;
   const store = (() => { try { const s = root.localStorage; s.setItem(KEY + "t", "1"); s.removeItem(KEY + "t"); return s; } catch (e) { const m = {}; return { getItem: (k) => m[k] || null, setItem: (k, v) => (m[k] = v) }; } })();
 
@@ -77,6 +80,6 @@
   }
   /** event(e) · the game's own events; the goal step completes only on the rules' event */
   function event(e) { if (st && st.step === 3 && e && e.type === GOALS[st.id].ev) next(); }
-  const api = { begin, input, event, GOALS, DEMO, HOLD, version: "0.1.0", _state: () => st, _reset: (id) => store.setItem(KEY + id, "") };
+  const api = { begin, input, event, GOALS, DEMO, HOLD, version: "0.2.0", _state: () => st, _reset: (id) => store.setItem(KEY + id, "") };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.GUIA = api;
 })(typeof window !== "undefined" ? window : globalThis);
