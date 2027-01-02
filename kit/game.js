@@ -88,6 +88,18 @@
     return { steer: Math.abs(d) < 10 ? 0 : Math.sign(d) * Math.min(1, Math.abs(d) / 150), hold };
   }
 
-  const api = { createGame, autopilot, place, PUEBLO, PARADAS: PARADAS.map(place), L, HALF, HOLD, VMAX, ALCANCE, ZONA, TARGET, GAIN, WIN, version: "0.2.0" };
+  /** 👻 EL FANTASMA: tu mejor vuelo vuelve a volar contigo. Solo dibuja; nunca cambia una regla ni una visita.
+   *  Una huella es [[x, y], ...] cada 0.1 s de juego. Mejor = más visitas; si empatan, menos segundos. */
+  const FANTASMA = {
+    DT: 0.1,
+    mejor(a, b) { if (!a) return false; if (!b) return true; return a.visits !== b.visits ? a.visits > b.visits : a.t < b.t; },
+    en(huella, t) { if (!huella || !huella.length) return null; const f = t / FANTASMA.DT, i = Math.floor(f); if (i >= huella.length - 1) return huella[huella.length - 1];
+      const [x0, y0] = huella[i], [x1, y1] = huella[i + 1], k = f - i; return [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k]; },
+    /** segundos contra el fantasma al llegar a la misma y: negativo = vas adelante */
+    delta(huella, t, y) { if (!huella) return null; for (let i = 1; i < huella.length; i++) if (huella[i][1] >= y) { const a = huella[i - 1][1], b = huella[i][1], k = b > a ? (y - a) / (b - a) : 0; return t - (i - 1 + k) * FANTASMA.DT; } return null; },
+    clave: () => "oraegn.kit.fantasma." + PUEBLO.id + "." + PARADAS.map((p) => p.id).join(","),
+  };
+
+  const api = { createGame, autopilot, place, FANTASMA, PUEBLO, PARADAS: PARADAS.map(place), L, HALF, HOLD, VMAX, ALCANCE, ZONA, TARGET, GAIN, WIN, version: "0.3.0" };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.KIT = api;
 })(typeof window !== "undefined" ? window : globalThis);
