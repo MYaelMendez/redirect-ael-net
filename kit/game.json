@@ -1,0 +1,61 @@
+{
+  "format": "oraegn.game/0",
+  "id": "kit",
+  "name": "MI PUEBLO🧩",
+  "version": "0.1.0",
+  "license": "MIT",
+  "author": "Yæl Méndez · L:// Instituto Luterano Latinoamericano",
+  "kit": true,
+  "town": "Zacapa",
+  "route": [
+    "Parque central",
+    "Mercado",
+    "Escuela",
+    "Río Motagua",
+    "El cerro"
+  ],
+  "entry": {
+    "rules": "game.js",
+    "render": "index.html"
+  },
+  "door": {
+    "rules_without_clock": true,
+    "deterministic_seed": 2027,
+    "authority": "v| hold 1.2 s = æ2 receipt (PÆGR)",
+    "passport": "stamp kit on arrive"
+  },
+  "adaptive": {
+    "target": 0.8,
+    "gain": 0.25,
+    "window": 10,
+    "min": 0.5,
+    "max": 2,
+    "rule": "level += (visit_rate_last10 − 0.80) × 0.25"
+  },
+  "care": {
+    "rule": "stops with cuidado: true → above 40% speed is a fault"
+  },
+  "satellite": {
+    "bake": "python3 tools/hornear.py LAT LON [HALF_DEG]",
+    "attribution": "Contains modified Copernicus Sentinel data · Copernicus DEM GLO-30"
+  },
+  "tests": [
+    "node tests/test.js"
+  ],
+  "proven": "only signed visits count, care rule, adaptive both ways, replay, manifest hashes",
+  "not_proven": "drawing, sound, phone feel; receipts are integrity, not signatures",
+  "files": {
+    "game.js": "03e49dbc5a9991bd31e70653b58c3f1886c0579c1a7701f8c33980c1c870e084",
+    "index.html": "c3782acfe9b2a80abfc6ed5c99b01f62e0ca91a3baf2a3af6fbddcb32ce45022",
+    "paegr.js": "173d5cb6e620f1408a6bfb149e4420e8b76a5616691e6b9a1ef7df4ffa92b18b",
+    "terreno3d.js": "4c36ae70047e13302c6c0b69c55d057809cb714dc8618617d6103eda2ffb698d",
+    "sat/pueblo.jpg": "2ef62250b41235eb112da769471a50ea29b3e965ab20315cf00a92144be0edf4",
+    "sat/pueblo-z.png": "0080cbb2085426009f8061f96e95419e7d7b0bb3a0a3794aded5981003e0b987",
+    "sat/pueblo.json": "dff576f294f05232432cbccca0140a8a2587fbd45d466f9b05879aac4de056b1",
+    "tests/test.js": "c934d0506c5107344b43272f51ff0d2bb7cd6de3aa0b92c23c36010eecfb0eab",
+    "tests/golden.json": "95ff62397dd0cf409af9c98798997bea356e28f25455864ba2ddc09dc2c2d627",
+    "tools/hornear.py": "0e70a76a822d3ee6e80a0429a08482ef259fd81c9e9c09307464322caa8f9b32",
+    "tools/manifest.js": "c096497f9fd6377a538ccc0f3885de911c95b6091406e45d62d55b7eaf28811d",
+    "LEEME.md": "f4c051b49702ae63cc66c5ae58c55942e657ab4fb7f07c76fd4340de1094a24d"
+  }
+}
