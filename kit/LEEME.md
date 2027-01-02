@@ -12,6 +12,7 @@ Un juego que ya funciona, hecho para que lo cambies: vuelas un platillo sobre un
 - Adaptación: `nivel += (visitas de las últimas 10 − 0.80) × 0.25`, entre 0.5 y 2.0.
 - Autoridad: una visita cuenta solo con v| sostenido 1.2 s, despacio.
 - Cuidado: cerca de una parada con cuidado, más de 40% de velocidad es falta.
+- 👻 Fantasma: tu mejor vuelo (más visitas, luego menos segundos) se guarda solo en tu teléfono y vuela contigo. Solo se dibuja: las reglas no lo ven. Apágalo con `?fantasma=0`.
 - El modelo habla, las reglas deciden. wætz te guía; Asimov vuela la demo y nunca firma.
 
 ## Para sumarlo a ORÆGN
