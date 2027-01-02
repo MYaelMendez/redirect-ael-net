@@ -5,7 +5,7 @@
  *  y visitas sus lugares. Está hecho para que lo cambies. Empieza por la parte «CAMBIA AQUÍ».
  *
  *  CÓMO SE JUEGA
- *   · Gira con el pulgar izquierdo (o ◀ ▶). Cada parada tiene un anillo: entra en él.
+ *   · Gira con el pulgar izquierdo (o ◀ ▶). Cada parada es un lugar real (OpenStreetMap) con un anillo: entra en él.
  *   · Frena y mantén v| 1.2 s para visitarla. Eso deja un recibo æ2: solo tú firmas, nadie más.
  *   · Si pasas sin firmar, la parada queda perdida.
  *
@@ -19,29 +19,34 @@
   "use strict";
 
   // ===================== CAMBIA AQUÍ =====================
-  const PUEBLO = { id: "pueblo", nombre: "Zacapa", es: "el valle del Motagua", en: "the Motagua valley" };
-  // x: de −700 (izquierda) a 700 (derecha) · y: de 0 (inicio) a 1 (final) · cuidado: despacio cerca
+  // El centro del pueblo y el medio lado del cuadro en grados: iguales a los que usaste con tools/hornear.py
+  const PUEBLO = { id: "pueblo", nombre: "Zacapa", lat: 14.9745, lon: -89.5295, half: 0.02, es: "la cabecera de Zacapa", en: "Zacapa's town centre" };
+  // Cada parada con su lugar real (lat, lon), de OpenStreetMap o de cualquier mapa. Van de sur a norte (vuelas hacia el norte).
+  // cuidado: true = despacio cerca.  (También puedes usar x de −1100 a 1100, y de 0 a 1, en vez de lat y lon.)
   const PARADAS = [
-    { id: "parque", nombre: "Parque central", x: -320, y: 0.2, es: "La ceiba y la fuente", en: "The ceiba and the fountain" },
-    { id: "mercado", nombre: "Mercado", x: 260, y: 0.38, es: "Quesadillas de Zacapa", en: "Zacapa quesadillas" },
-    { id: "escuela", nombre: "Escuela", x: -120, y: 0.56, es: "Aquí aprendes computación", en: "You learn computing here" },
-    { id: "rio", nombre: "Río Motagua", x: 380, y: 0.74, es: "Despacio: garzas en la orilla", en: "Slow: herons on the bank", cuidado: true },
-    { id: "cerro", nombre: "El cerro", x: 0, y: 0.92, es: "Todo el valle desde arriba", en: "The whole valley from above" },
+    { id: "sede", nombre: "La sede", lat: 14.968027, lon: -89.532603, es: "La sede: de aquí despegamos", en: "The sede: we take off from here" },
+    { id: "parque", nombre: "Parque Central", lat: 14.97334, lon: -89.53203, es: "El centro de la cabecera, frente a la Municipalidad", en: "The town centre, facing the town hall" },
+    { id: "punila", nombre: "Río Punila", lat: 14.97584, lon: -89.52992, es: "Despacio sobre el río", en: "Slow over the river", cuidado: true },
+    { id: "majada", nombre: "Escuela La Majada", lat: 14.98407, lon: -89.52682, es: "Escuela Oficial La Majada", en: "La Majada public school" },
   ];
   const HOLD = 1.2;          // segundos de v| para firmar una visita
   const VMAX = 900;          // velocidad máxima (unidades por segundo)
   const ALCANCE = 170;       // qué tan cerca debes estar de la parada (radio del anillo)
-  const ZONA = 1500;         // largo de la zona antes de cada parada donde puedes firmar
+  const ZONA = 900;          // largo de la zona antes de cada parada donde puedes firmar
   // =======================================================
 
-  const L = 12400, HALF = 760, TARGET = 0.8, GAIN = 0.25, WIN = 10, CUIDADO_MAX = 0.4;
+  const L = 12400, HALF = 1200, TARGET = 0.8, GAIN = 0.25, WIN = 10, CUIDADO_MAX = 0.4;
 
   function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a;
     t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
+  /** lat/lon → x, y del juego: el cuadro de satélite mide L unidades por lado (el mismo que dibuja terreno3d.js) */
+  function place(p) { if (p.lat == null) return p; const x = Math.round((p.lon - PUEBLO.lon) / (2 * PUEBLO.half) * L), y = +((p.lat - (PUEBLO.lat - PUEBLO.half)) / (2 * PUEBLO.half)).toFixed(4);
+    return Object.assign({}, p, { x, y }); }
+
   function createGame(opts = {}) {
     const o = Object.assign({ seed: 2027, tease: null }, opts), r = rng(o.seed);
-    const stops = PARADAS.map((p, i) => Object.assign({}, p, { i, wy: Math.round(p.y * L), done: false, visited: false, wobble: (r() - 0.5) * 40 }));
+    const stops = PARADAS.map(place).map((p, i) => Object.assign({}, p, { i, wy: Math.round(p.y * L), done: false, visited: false, wobble: (r() - 0.5) * 40 }));
     const s = { t: 0, frames: 0, x: 0, y: 0, vx: 0, speed: 0, level: 1, done: false, hold: 0, at: null, visits: 0, lost: 0, faults: 0, inCare: false, outcomes: [], stops, length: L };
     const rate = () => (s.outcomes.length ? s.outcomes.filter(Boolean).length / s.outcomes.length : TARGET);
     function outcome(ok, ev, type, extra = {}) { s.outcomes.push(ok); if (s.outcomes.length > WIN) s.outcomes.shift();
@@ -77,11 +82,12 @@
     const s = g.state, q = s.stops.find((p) => !p.done && s.y > p.wy - ZONA - 1400);
     let tx = 0, hold = false;
     if (q) { tx = q.x; if (holds && s.y > q.wy - ZONA && Math.abs(s.x - tx) < ALCANCE - 40) hold = true;
+      if (Math.abs(s.x - tx) > 260 && s.y > q.wy - ZONA - 600 && s.speed > VMAX * 0.45) hold = true;   // lejos de lado: frena para llegar
       if (careful && q.cuidado && s.y > q.wy - ZONA - 700 && s.speed > VMAX * 0.33) hold = true; }
     const d = tx - s.x - s.vx * 0.3;
     return { steer: Math.abs(d) < 10 ? 0 : Math.sign(d) * Math.min(1, Math.abs(d) / 150), hold };
   }
 
-  const api = { createGame, autopilot, PUEBLO, PARADAS, L, HALF, HOLD, VMAX, ALCANCE, ZONA, TARGET, GAIN, WIN, version: "0.1.0" };
+  const api = { createGame, autopilot, place, PUEBLO, PARADAS: PARADAS.map(place), L, HALF, HOLD, VMAX, ALCANCE, ZONA, TARGET, GAIN, WIN, version: "0.2.0" };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.KIT = api;
 })(typeof window !== "undefined" ? window : globalThis);
