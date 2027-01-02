@@ -7,7 +7,8 @@ function fly(o,p){const g=K.createGame(Object.assign({seed:2027},o,tz?{tease:tz}
 console.log("MI PUEBLO🧩 · "+K.PUEBLO.nombre+(tz?` · TEASE ${tz} (algunas DEBEN fallar)`:""));
 const n=K.PARADAS.length,A=fly({},g=>K.autopilot(g));
 ok("llega al final",A.g.state.done);
-ok("cada parada tiene nombre, x entre −700 y 700, y entre 0 y 1",K.PARADAS.every(p=>p.nombre&&Math.abs(p.x)<=700&&p.y>0&&p.y<1));
+ok("cada parada tiene nombre, x dentro del vuelo, y entre 0 y 1",K.PARADAS.every(p=>p.nombre&&Math.abs(p.x)<=K.HALF-100&&p.y>0&&p.y<1),JSON.stringify(K.PARADAS.map(p=>[p.id,p.x,p.y])));
+ok("lat/lon → x,y: el centro del pueblo cae en x 0, y 0.5",(()=>{const c=K.place({lat:K.PUEBLO.lat,lon:K.PUEBLO.lon});return c.x===0&&c.y===0.5})());
 ok("las paradas van en orden (y crece)",K.PARADAS.every((p,i,a)=>!i||p.y>a[i-1].y));
 ok(`piloto cuidadoso visita ${n} de ${n}`,A.g.state.visits===n,"visitas="+A.g.state.visits);
 ok("cada visita es æ2 y llega después de que la firma llenó 100%",A.ev.filter(e=>e.type==="visita").every(V=>{const i=A.ev.indexOf(V),s=A.ev.slice(0,i).reverse().find(e=>e.type==="sign"&&e.i===V.i);return V.tier==="æ2"&&s&&s.p>=0.999}));
