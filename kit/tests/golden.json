@@ -1,12 +1,12 @@
 {
   "seed": 2027,
-  "hash": "b10dda0a9a9fc39c442303de33a4451645c78505af01db122c0bd6f9a372252f",
+  "hash": "80cec5f9786f19c0a20d62ee35513dd97c2ffb64b3a555c19a753528bc1cb57a",
   "snap": {
-    "frames": 1507,
+    "frames": 1413,
     "y": 12400,
-    "x": -5.673,
-    "level": 1.15,
-    "visits": 5,
+    "x": -7.573,
+    "level": 1.1,
+    "visits": 4,
     "lost": 0,
     "faults": 0
   }
