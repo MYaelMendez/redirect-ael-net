@@ -3,7 +3,9 @@
 # Uso:  pip install numpy rasterio pillow
 #       python3 tools/hornear.py 14.97 -89.53          (latitud, longitud del centro de tu pueblo)
 #       python3 tools/hornear.py 14.97 -89.53 0.05     (medio lado en grados; 0.05 ≈ 11 km de lado)
+#       python3 tools/hornear.py 14.9745 -89.5295 0.02 --osm   (además baja las calles de OpenStreetMap → sat/calles.json)
 # Escribe sat/pueblo.jpg, sat/pueblo-z.png y sat/pueblo.json. Después cambia PUEBLO y PARADAS en game.js.
+# Tip: 0.02 ≈ 4.4 km de lado ≈ 8.6 m por píxel; Sentinel-2 ve 10 m, así que más cerca no da más detalle.
 # Si compartes tu juego, deja la atribución de Copernicus que queda en pueblo.json.
 # MIT © 2027 Yæl Méndez · L:// Instituto Luterano Latinoamericano · #opensourceware
 import json, sys, urllib.request, urllib.parse, numpy as np, rasterio
@@ -11,7 +13,8 @@ from rasterio.warp import transform_bounds, reproject, Resampling
 from rasterio.windows import from_bounds
 from PIL import Image
 import os; OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sat"); os.makedirs(OUT, exist_ok=True)
-PLACES = {"pueblo": (float(sys.argv[2]), float(sys.argv[1]), float(sys.argv[3]) if len(sys.argv) > 3 else 0.07)} if len(sys.argv) > 2 else {}
+OSM = "--osm" in sys.argv; ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
+PLACES = {"pueblo": (float(ARGS[1]), float(ARGS[0]), float(ARGS[2]) if len(ARGS) > 2 else 0.07)} if len(ARGS) > 1 else {}
 if not PLACES: sys.exit("uso: python3 tools/hornear.py LATITUD LONGITUD [MEDIO_LADO_GRADOS]")
 N = 512
 def stac(lon, lat, h):
@@ -67,3 +70,21 @@ for pid in PLACES:
             "cloud": round(f["properties"]["eo:cloud_cover"], 2), "z_min_m": round(float(z.min())), "z_max_m": round(float(z.max())),
             "source_pixel_m": 10, "attribution": "Contains modified Copernicus Sentinel data " + f["properties"]["datetime"][:4] + " · Copernicus DEM GLO-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA"}
     json.dump(meta, open(f"{OUT}/{pid}.json", "w"), ensure_ascii=False, indent=1); print(pid, meta["scene"], meta["datetime"], meta["cloud"], meta["z_min_m"], meta["z_max_m"])
+
+# 🛣️ calles de OpenStreetMap (© colaboradores de OpenStreetMap, ODbL): líneas en coordenadas del juego (x −6200…6200, y 0…12400)
+if OSM:
+    lon, lat, h = PLACES["pueblo"]; q = f"[out:json][timeout:60];way[highway~\"^(primary|secondary|tertiary|residential|unclassified|trunk)$\"]({lat-h},{lon-h},{lat+h},{lon+h});out geom qt;"
+    d = None
+    for u in ["https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]:
+        try: d = json.load(urllib.request.urlopen(urllib.request.Request(u, data=urllib.parse.urlencode({"data": q}).encode(), headers={"User-Agent": "ORAEGN-kit/0.2"}), timeout=90)); break
+        except Exception as e:
+            print("osm", u, e)
+            try: import subprocess; d = json.loads(subprocess.run(["curl", "-s", "--max-time", "110", u, "--data-urlencode", "data=" + q], capture_output=True, text=True, timeout=120).stdout); break
+            except Exception as e2: print("osm curl", e2)
+    if d:
+        W = 12400; lines = []
+        for e in d["elements"]:
+            pts = [[round((p["lon"] - lon) / (2 * h) * W), round((p["lat"] - (lat - h)) / (2 * h) * W)] for p in e.get("geometry", [])]
+            if len(pts) > 1: lines.append({"k": e["tags"].get("highway", ""), "n": e["tags"].get("name", ""), "p": pts})
+        json.dump({"source": "© OpenStreetMap contributors (ODbL)", "lines": lines}, open(f"{OUT}/calles.json", "w"), ensure_ascii=False, separators=(",", ":"))
+        print("calles", len(lines), "líneas")
