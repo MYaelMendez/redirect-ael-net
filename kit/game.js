@@ -41,12 +41,12 @@
     t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
   /** lat/lon → x, y del juego: el cuadro de satélite mide L unidades por lado (el mismo que dibuja terreno3d.js) */
-  function place(p) { if (p.lat == null) return p; const x = Math.round((p.lon - PUEBLO.lon) / (2 * PUEBLO.half) * L), y = +((p.lat - (PUEBLO.lat - PUEBLO.half)) / (2 * PUEBLO.half)).toFixed(4);
+  function place(p, PU = PUEBLO) { if (p.lat == null) return p; const x = Math.round((p.lon - PU.lon) / (2 * PU.half) * L), y = +((p.lat - (PU.lat - PU.half)) / (2 * PU.half)).toFixed(4);
     return Object.assign({}, p, { x, y }); }
 
   function createGame(opts = {}) {
     const o = Object.assign({ seed: 2027, tease: null }, opts), r = rng(o.seed);
-    const stops = PARADAS.map(place).map((p, i) => Object.assign({}, p, { i, wy: Math.round(p.y * L), done: false, visited: false, wobble: (r() - 0.5) * 40 }));
+    const PU = o.pueblo || PUEBLO, stops = (o.paradas || PARADAS).map((p) => place(p, PU)).map((p, i) => Object.assign({}, p, { i, wy: Math.round(p.y * L), done: false, visited: false, wobble: (r() - 0.5) * 40 }));
     const s = { t: 0, frames: 0, x: 0, y: 0, vx: 0, speed: 0, level: 1, done: false, hold: 0, at: null, visits: 0, lost: 0, faults: 0, inCare: false, outcomes: [], stops, length: L };
     const rate = () => (s.outcomes.length ? s.outcomes.filter(Boolean).length / s.outcomes.length : TARGET);
     function outcome(ok, ev, type, extra = {}) { s.outcomes.push(ok); if (s.outcomes.length > WIN) s.outcomes.shift();
@@ -97,9 +97,9 @@
       const [x0, y0] = huella[i], [x1, y1] = huella[i + 1], k = f - i; return [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k]; },
     /** segundos contra el fantasma al llegar a la misma y: negativo = vas adelante */
     delta(huella, t, y) { if (!huella) return null; for (let i = 1; i < huella.length; i++) if (huella[i][1] >= y) { const a = huella[i - 1][1], b = huella[i][1], k = b > a ? (y - a) / (b - a) : 0; return t - (i - 1 + k) * FANTASMA.DT; } return null; },
-    clave: () => "oraegn.kit.fantasma." + PUEBLO.id + "." + PARADAS.map((p) => p.id).join(","),
+    clave: (pu = PUEBLO, ps = PARADAS) => "oraegn.kit.fantasma." + pu.id + "." + ps.map((p) => p.id).join(","),
   };
 
-  const api = { createGame, autopilot, place, FANTASMA, PUEBLO, PARADAS: PARADAS.map(place), L, HALF, HOLD, VMAX, ALCANCE, ZONA, TARGET, GAIN, WIN, version: "0.3.0" };
+  const api = { createGame, autopilot, place, FANTASMA, PUEBLO, PARADAS: PARADAS.map((p) => place(p)), L, HALF, HOLD, VMAX, ALCANCE, ZONA, TARGET, GAIN, WIN, version: "0.4.0" };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.KIT = api;
 })(typeof window !== "undefined" ? window : globalThis);
