@@ -25,6 +25,13 @@ const hu=[];{const g=K.createGame({seed:2027});let acc=0;hu.push([0,0]);while(!g
 ok("👻 la huella del mejor vuelo se puede repetir: en(t) sigue el camino",F.en(hu,0)[1]===0&&F.en(hu,hu.length*F.DT)[1]===hu[hu.length-1][1]&&F.en(hu,1)[1]>=F.en(hu,0.5)[1]);
 ok("👻 delta: adelante es negativo, atrás positivo",F.delta(hu,0.5,F.en(hu,1)[1])<0&&F.delta(hu,2,F.en(hu,1)[1])>0);
 ok("👻 el fantasma no cambia las reglas: mismo vuelo con o sin huella",JSON.stringify(A.g.snapshot())===JSON.stringify(fly({fantasma:hu},g=>K.autopilot(g)).g.snapshot()));
+// 🌎 hornear.js: la parte que no necesita internet
+const H=require("../hornear.js");
+{const [E,N]=H.utm(0,-93,15),[E2]=H.utm(10,-92,15),[E3]=H.utm(10,-94,15);ok("🌎 utm: meridiano central = 500000 m y simétrico",Math.abs(E-5e5)<1e-6&&Math.abs(N)<1e-6&&Math.abs((E2-5e5)+(E3-5e5))<1e-6);}
+{const r=K.createGame({seed:1}),cs=[];let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<160;i++)cs.push({n:"L"+(i%70),k:"school",x:Math.round((rnd()-0.5)*3000),y:rnd(),w:1+Math.floor(rnd()*5)});
+ const ps=H.pickStops(cs);ok("🌎 paradas elegidas: de sur a norte, volables, sin nombres repetidos, máximo 5",ps.length>=3&&ps.length<=5&&ps.every((q,i)=>Math.abs(q.x)<=K.HALF-150&&q.y>=0.14&&q.y<=0.9&&(!i||(q.y-ps[i-1].y>=0.07&&Math.abs(q.x-ps[i-1].x)<=(q.y-ps[i-1].y)*K.L*0.55)))&&new Set(ps.map(q=>q.n)).size===ps.length,JSON.stringify(ps.map(q=>[q.x,q.y])));
+ const g2=K.createGame({seed:2027,pueblo:{id:"t",lat:0,lon:0,half:0.02},paradas:ps.map((q,i)=>({id:"p"+i,nombre:q.n,x:q.x,y:q.y}))});while(!g2.state.done)g2.step(1/60,K.autopilot(g2));
+ ok("🌎 un pueblo nuevo se vuela con las mismas reglas: el piloto cuidadoso visita todo",g2.state.visits===ps.length,g2.state.visits+"/"+ps.length);}
 const snap=JSON.stringify(A.g.snapshot());ok("repetir da lo mismo (mismo seed, mismas entradas)",snap===JSON.stringify(fly({},g=>K.autopilot(g)).g.snapshot()));
 const gf=path.join(__dirname,"golden.json"),h=crypto.createHash("sha256").update(snap).digest("hex");
 if(process.argv.includes("--write-golden"))fs.writeFileSync(gf,JSON.stringify({seed:2027,hash:h,snap:JSON.parse(snap)},null,2)+"\n");
