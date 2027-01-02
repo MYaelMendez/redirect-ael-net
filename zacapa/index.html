@@ -235,6 +235,10 @@ async function end(e) {
   b.onclick = async () => { b.disabled = true; st.textContent = L.load(0);
     const ok = await VOICES.enable((p) => { st.textContent = L.load(p); });
     st.textContent = ""; b.textContent = ok ? L.ready : L.fail; };
+  // 📏 æ TV already measured this device (tv.æl.app, recipes/medi): ?voces=modelo suggests the model, ?voces=escritas keeps written lines. A tap still decides.
+  const vz = new URLSearchParams(location.search).get("voces");
+  if (vz === "modelo") { b.textContent = EN ? "🧠 æ TV measured this phone: it can talk · tap to turn voices on" : "🧠 æ TV midió este aparato: puede hablar · tocá para encender voces"; b.style.outline = "2px solid #E8B53A"; }
+  else if (vz === "escritas") st.textContent = EN ? "📏 æ TV measured this phone: written lines fit it better" : "📏 æ TV midió este aparato: mejor con líneas escritas";
 })();
 function start() {
   g = ZACAPA.createGame({ seed: +(Q.get("seed") || 2027), tease });
