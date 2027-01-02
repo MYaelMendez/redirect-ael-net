@@ -7,7 +7,8 @@
 <meta name="description" content="El kit de ORÆGN: vuela sobre un pueblo real en 3D desde satélite, visita sus lugares y firma con v|. Clónalo y haz el tuyo.">
 <meta name="theme-color" content="#0E0E0C">
 <link rel="canonical" href="https://xn--l-3fa.net/kit/">
-<meta property="og:title" content="MI PUEBLO🧩 · el kit de ORÆGN"><meta property="og:description" content="Clónalo y haz el juego de tu pueblo. #opensourceware">
+<meta property="og:title" content="MI PUEBLO🧩 · el kit de ORÆGN"><meta property="og:description" content="Vuela la cabecera de Zacapa en 3D y firma cada lugar con v|. ¿Me ganas? #opensourceware">
+<meta property="og:image" content="https://xn--l-3fa.net/kit/ficha/poster.png"><meta property="og:url" content="https://xn--l-3fa.net/kit/"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://xn--l-3fa.net/kit/ficha/poster.png">
 <style>
 html,body{margin:0;height:100%;background:#0E0E0C;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
 canvas{display:block;width:100vw;height:100dvh}
@@ -31,15 +32,24 @@ ul.r{list-style:none;padding:0;margin:0;font:12px/1.6 ui-monospace,Menlo,monospa
 <div class="pad" id="pad" hidden><button id="L" aria-label="izquierda">◀</button><button id="hold" aria-label="v| frena y firma">v|</button><button id="R" aria-label="derecha">▶</button></div>
 <div class="ui" id="start">
   <h1>MI PUEBLO<b>🧩</b></h1>
-  <p id="s1"></p><p id="s2"><i></i></p>
+  <p id="s1"></p><p id="reto" hidden style="color:#00f3ff;font-weight:600"></p><p id="s2"><i></i></p>
   <button class="btn" id="go"></button>
+  <button class="btn ghost" id="gen" type="button" style="border-color:#00f3ff;color:#00f3ff"></button><a href="#" id="origen" hidden style="color:#E8B53A;font:13px ui-monospace,Menlo,monospace"></a>
   <button class="btn ghost" id="snd" type="button"></button>
   <a class="btn ghost" id="home" href="https://xn--l-3fa.net/">🛩️ ORÆGN</a>
   <small>ORÆGN · æ:///kit · #opensourceware</small>
 </div>
+<div class="ui" id="gsheet" hidden>
+  <h1 style="font-size:clamp(30px,9vw,52px)">🌎 <b id="gt1"></b></h1><p id="gt2"></p>
+  <form id="gform" style="display:flex;gap:8px;width:min(92vw,420px)"><input id="gq" autocomplete="off" enterkeyhint="search" style="flex:1;font:17px Georgia,serif;padding:12px 14px;border-radius:12px;border:1px solid #E8B53A;background:#0E0E0C;color:#F2E8CF"><button class="btn" id="gbtn" style="padding:12px 18px">🔎</button></form>
+  <button class="btn ghost" id="gloc" type="button"></button>
+  <div id="glist" style="display:flex;flex-direction:column;gap:8px;width:min(92vw,420px)"></div>
+  <p id="gstat" style="font:15px ui-monospace,Menlo,monospace;color:#00f3ff;min-height:1.4em"></p>
+  <small id="gpriv"></small><button class="btn ghost" id="gback" type="button"></button>
+</div>
 <div class="ui" id="end" hidden>
   <h1 id="e1"></h1><p id="e2"></p><p id="e3"></p><ul class="r" id="rl"></ul><small id="head"></small>
-  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><a class="btn ghost" id="ver" target="_blank" rel="noopener"></a><button class="btn" id="again"></button><a class="btn ghost" href="https://xn--l-3fa.net/">🛩️ ORÆGN</a></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn" id="share" type="button" style="background:#00f3ff"></button><a class="btn ghost" id="ver" target="_blank" rel="noopener"></a><button class="btn" id="again"></button><a class="btn ghost" href="https://xn--l-3fa.net/">🛩️ ORÆGN</a></div>
 </div>
 <script src="../gaemr.js"></script>
 <script src="paegr.js"></script>
@@ -49,25 +59,29 @@ ul.r{list-style:none;padding:0;margin:0;font:12px/1.6 ui-monospace,Menlo,monospa
 <script src="../guia.js"></script>
 <script src="../juice.js"></script>
 <script src="../clone.js"></script>
+<script src="hornear.js"></script>
 <script>
 "use strict";
-const Q = new URLSearchParams(location.search), K = KIT, P = K.PUEBLO;
+const Q = new URLSearchParams(location.search), K = KIT; let P = K.PUEBLO, PARADAS = K.PARADAS, TOWN = null;
 const EN = Q.get("lang") === "en" || (!Q.get("lang") && /^en/.test(navigator.language || ""));
 const T = EN ? {
   s1: `Fly a saucer over ${P.nombre}, a real town from satellite in 3D, and visit its places. This game is a kit: clone it and make the one for your town.`,
   s2: "Enter each ring, slow down and hold v| to sign the visit. Only you sign.", go: "Fly", again: "Fly again", ver: "Verify last receipt",
   stop: (p) => `${p.nombre}\n${p.en}\nenter the ring, slow, hold v|`, visit: (u, n) => `${u}\nv| ${n} ✓`, lost: (n) => `No signature · ${n}`, fault: (n) => `Too fast near ${n} · slow down`,
   e1: (v, n) => `${v} of ${n} places visited`, e2: (t, l, f, lv) => `${t} s · lost ${l} · faults ${f} · level ${lv}`, e3: "Don't like it? Clone it and make it better: change the places in game.js.",
-  level: "level", goal: "goal 80%", rec: (d) => `New record! ${d}`, behind: (x) => `${x} s off your record`, ghostNew: "Your best flight now flies with you as a ghost.", sndOn: "🔊 Sound on", sndOff: "🔇 Sound off", start: `ORÆGN · MI PUEBLO🧩\n${P.nombre}`
+  level: "level", goal: "goal 80%", gen: "🌎 Make your town", gt1: "Your town", gt2: "Type a town or use your location. The satellite, the relief, the streets and real places come down by themselves.", gloc: "📍 Use my location (town only)", gpriv: "Your search goes to OpenStreetMap, Earth Search and AWS, not to ORÆGN. With your location we only keep the town, never your street.", gback: "← Back", steps: { "🔎": "🔎 finding the town…", "🛰️": "🛰️ satellite: the clearest day…", "🏔️": "🏔️ relief…", "🛣️": "🛣️ streets and places…", "🎨": "🎨 painting…", "✓": "✓ ready" }, gfail: "It didn't work: ", gfew: "Too few named places here to fly. Try the town centre.", origen: (n) => `🛸 Back to ${n} (the orægn)`, flyTo: (n) => `Fly ${n}`, s1t: (n) => `Fly a saucer over ${n}, a real town from satellite in 3D, and visit its places. This game is a kit: clone it and make the one for your town.`, share: "📤 Share", shareTxt: (v, n, t, town) => `I flew ${town} in MI PUEBLO🧩: ${v}/${n} places in ${t} s. Can you beat me?`, reto: (v, t) => `You were challenged: ${v} places in ${t} s. Can you win?`, retoWin: "You beat the challenge!", retoLose: (d) => `${d} s from the challenge`, places: "places", beat: "Can you beat me?", rec: (d) => `New record! ${d}`, behind: (x) => `${x} s off your record`, ghostNew: "Your best flight now flies with you as a ghost.", sndOn: "🔊 Sound on", sndOff: "🔇 Sound off", start: `ORÆGN · MI PUEBLO🧩\n${P.nombre}`
 } : {
   s1: `Vuela un platillo sobre ${P.nombre}, un pueblo real desde satélite en 3D, y visita sus lugares. Este juego es un kit: clónalo y haz el de tu pueblo.`,
   s2: "Entra en cada anillo, frena y mantén v| para firmar la visita. Solo tú firmas.", go: "Volar", again: "Volar otra vez", ver: "Verificar último recibo",
   stop: (p) => `${p.nombre}\n${p.es}\nentra al anillo, frena, mantén v|`, visit: (u, n) => `${u}\nv| ${n} ✓`, lost: (n) => `Sin firma · ${n}`, fault: (n) => `Muy rápido cerca de ${n} · despacio`,
   e1: (v, n) => `${v} de ${n} lugares visitados`, e2: (t, l, f, lv) => `${t} s · perdidos ${l} · faltas ${f} · nivel ${lv}`, e3: "¿No te gusta? Clónalo y mejóralo: cambia las paradas en game.js.",
-  level: "nivel", goal: "meta 80%", rec: (d) => `¡Nuevo récord! ${d}`, behind: (x) => `A ${x} s de tu récord`, ghostNew: "Tu mejor vuelo ya vuela contigo como fantasma.", sndOn: "🔊 Sonido: sí", sndOff: "🔇 Sonido: no", start: `ORÆGN · MI PUEBLO🧩\n${P.nombre}`
+  level: "nivel", goal: "meta 80%", gen: "🌎 Genera tu pueblo", gt1: "Tu pueblo", gt2: "Escribe un pueblo o usa tu ubicación. El satélite, el relieve, las calles y lugares reales bajan solos.", gloc: "📍 Usar mi ubicación (solo el pueblo)", gpriv: "Tu búsqueda va a OpenStreetMap, Earth Search y AWS, no a ORÆGN. Con tu ubicación solo guardamos el pueblo, nunca tu calle.", gback: "← Volver", steps: { "🔎": "🔎 buscando el pueblo…", "🛰️": "🛰️ satélite: el día más claro…", "🏔️": "🏔️ relieve…", "🛣️": "🛣️ calles y lugares…", "🎨": "🎨 pintando…", "✓": "✓ listo" }, gfail: "No se pudo: ", gfew: "Aquí hay muy pocos lugares con nombre para volar. Prueba el centro del pueblo.", origen: (n) => `🛸 Volver a ${n} (el orægn)`, flyTo: (n) => `Volar ${n}`, s1t: (n) => `Vuela un platillo sobre ${n}, un pueblo real desde satélite en 3D, y visita sus lugares. Este juego es un kit: clónalo y haz el de tu pueblo.`, share: "📤 Compartir", shareTxt: (v, n, t, town) => `Volé ${town} en MI PUEBLO🧩: ${v}/${n} lugares en ${t} s. ¿Me ganas?`, reto: (v, t) => `Te retaron: ${v} lugares en ${t} s. ¿Les ganas?`, retoWin: "¡Ganaste el reto!", retoLose: (d) => `A ${d} s del reto`, places: "lugares", beat: "¿Me ganas?", rec: (d) => `¡Nuevo récord! ${d}`, behind: (x) => `A ${x} s de tu récord`, ghostNew: "Tu mejor vuelo ya vuela contigo como fantasma.", sndOn: "🔊 Sonido: sí", sndOff: "🔇 Sonido: no", start: `ORÆGN · MI PUEBLO🧩\n${P.nombre}`
 };
 document.documentElement.lang = EN ? "en" : "es";
-for (const k of ["s1", "go", "ver", "again", "e3"]) document.getElementById(k).textContent = T[k];
+for (const k of ["s1", "go", "ver", "again", "e3", "share", "gen", "gt1", "gt2", "gloc", "gpriv", "gback"]) document.getElementById(k).textContent = T[k];
+// 📤 el reto: ?reto=SEGUNDOS&v=VISITAS llega en el link que alguien compartió
+const RETO = Q.get("reto") && isFinite(+Q.get("reto")) ? { t: +(+Q.get("reto")).toFixed(1), v: Math.max(0, Math.min(99, parseInt(Q.get("v") || "0", 10) || 0)) } : null;
+if (RETO) { const r = document.getElementById("reto"); r.textContent = T.reto(RETO.v, RETO.t.toFixed(1)); r.hidden = false; }
 document.querySelector("#s2 i").textContent = T.s2;
 
 const GOLD = "#E8B53A", CREAM = "#F2E8CF", INK = "#0E0E0C", CYAN = "#00f3ff", RED = "#ff5a4a", GREEN = "#3DDC84", JADE = "#2fd18a";
@@ -78,19 +92,19 @@ function size() { DPR = Math.min(2, devicePixelRatio || 1); VW = innerWidth; VH 
 addEventListener("resize", size); size();
 const pager = PAEGR.create({ space: "kit", genesis: "MI PUEBLO🧩 · GENESIS · HUMAN://ROOT · " + P.nombre, beep: !Q.has("mute") && !window.JUICE });
 // 👻 el fantasma: tu mejor vuelo, guardado solo en este teléfono (localStorage). Solo se dibuja; las reglas no lo ven.
-const FZ = K.FANTASMA, FKEY = FZ.clave(), GHOST_ON = Q.get("fantasma") !== "0";
+const FZ = K.FANTASMA, GHOST_ON = Q.get("fantasma") !== "0";
 const ls = (() => { try { return localStorage; } catch (e) { return null; } })();
-let ghost = null; try { ghost = GHOST_ON && ls ? JSON.parse(ls.getItem(FKEY) || "null") : null; } catch (e) { ghost = null; }
+let FKEY = FZ.clave(), ghost = null; const loadGhost = () => { FKEY = FZ.clave(P, PARADAS); try { ghost = GHOST_ON && ls ? JSON.parse(ls.getItem(FKEY) || "null") : null; } catch (e) { ghost = null; } }; loadGhost();
 let huella = [], hacc = 0, guiado = false;
 let g = null, last = 0, input = { steer: 0, hold: false }, keys = {}, auto = Q.get("auto") === "1", running = false, flash = null, camX = 0;
 const tease = Q.get("tease") || null;
 function line(w = 1.6, c = GOLD, a = 1) { cx.lineWidth = w; cx.strokeStyle = c; cx.globalAlpha = a; cx.lineCap = "round"; cx.lineJoin = "round"; }
 
 // 🛰️ el pueblo desde satélite: sat/pueblo.jpg (color) + sat/pueblo-z.png (altura) + sat/pueblo.json (de dónde salió). Hornea el tuyo con tools/hornear.py
-let calles = null; fetch("sat/calles.json").then((r) => r.json()).then((j) => (calles = j)).catch(() => {});   // 🛣️ calles de OpenStreetMap (hornear.py --osm)
-let meta = null; const T3 = TERRENO3D.create({ places: [{ id: P.id }], span: () => [0, K.L + 3000] });
-fetch("sat/pueblo.json").then((r) => r.json()).then((m) => { meta = m; const im = new Image(), zi = new Image(); let z = null;
-  const add = () => { if (im.naturalWidth && z) T3.add(P.id, im, z, m.z_max_m); };
+let calles = null; fetch("sat/calles.json").then((r) => r.json()).then((j) => { if (!TOWN) calles = j; }).catch(() => {});   // 🛣️ calles de OpenStreetMap (hornear.py --osm)
+let meta = null; let T3 = TERRENO3D.create({ places: [{ id: P.id }], span: () => [0, K.L + 3000] });
+fetch("sat/pueblo.json").then((r) => r.json()).then((m) => { if (TOWN) return; meta = m; const im = new Image(), zi = new Image(); let z = null;
+  const add = () => { if (im.naturalWidth && z && !TOWN) T3.add(P.id, im, z, m.z_max_m); };
   im.onload = add; zi.onload = () => { const c = document.createElement("canvas"); c.width = zi.width; c.height = zi.height; const x = c.getContext("2d"); x.drawImage(zi, 0, 0); z = { d: x.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height }; add(); };
   im.src = "sat/pueblo.jpg"; zi.src = "sat/pueblo-z.png"; }).catch(() => {});
 
@@ -141,7 +155,7 @@ function hud() {
   cx.textAlign = "left"; cx.fillStyle = CYAN; cx.font = "700 11px ui-monospace,Menlo,monospace"; cx.fillText(P.nombre.toUpperCase(), m, ry + 18);
   if (meta) { const z = T3.ready(P.id) ? T3.groundM(s.x, s.y) : null; cx.fillStyle = CREAM; cx.font = "11px ui-monospace,Menlo,monospace";
     cx.fillText(`🛰️ ${String(meta.datetime).replace(/^\w+ /, "").slice(0, 10)} · nubes ${meta.cloud}%${z == null ? "" : " · z " + z.toLocaleString("es") + " m"}`, m, ry + 34);
-    cx.globalAlpha = 0.55; cx.font = "9px ui-monospace,Menlo,monospace"; cx.fillText("Copernicus Sentinel-2 · Copernicus DEM" + (calles ? " · © OpenStreetMap" : ""), m, VH - 6); cx.globalAlpha = 1; }
+    cx.globalAlpha = 0.55; cx.font = "9px ui-monospace,Menlo,monospace"; cx.fillText("Copernicus Sentinel-2 · " + (TOWN ? "Terrain Tiles" : "Copernicus DEM") + (calles ? " · © OpenStreetMap" : ""), m, VH - 6); cx.globalAlpha = 1; }
   const cl = s.outcomes.filter(Boolean).length; cx.textAlign = "right"; cx.fillStyle = CREAM; cx.font = "12px ui-monospace,Menlo,monospace"; cx.fillText(`${T.level} ${s.level.toFixed(2)} · ${cl}/${s.outcomes.length} · ${T.goal}`, VW - m, ry + 18);
   if (ghost) { const d = FZ.delta(ghost.huella, s.t, s.y); cx.font = "700 13px ui-monospace,Menlo,monospace"; cx.fillStyle = d == null ? CYAN : d <= 0 ? GREEN : RED;
     cx.fillText(`👻 ${ghost.t.toFixed(1)} s` + (d == null ? "" : ` · ${d <= 0 ? "−" : "+"}${Math.abs(d).toFixed(1)} s`), VW - m, ry + 36); }
@@ -170,6 +184,7 @@ function onEvent(e, now) {
   else if (e.type === "llega") { if (J) { J.sfx("arrive"); J.buzz([20, 60, 20, 60, 40]); } setTimeout(() => end(e), 900); }
 }
 async function end(e) {
+  const shot = document.createElement("canvas"); shot.width = cv.width; shot.height = cv.height; shot.getContext("2d").drawImage(cv, 0, 0);
   running = false; document.getElementById("pad").hidden = true; pager.clear(); if (window.JUICE) setTimeout(() => JUICE.stop(), 1800);
   await pager.receipt({ tier: "æ1", arrive: P.id, town: P.nombre, seconds: e.t, visits: e.visits, lost: e.lost, faults: e.faults, level: +e.level.toFixed(2) });
   const rs = pager.receipts, lastR = rs[rs.length - 1];
@@ -178,7 +193,9 @@ async function end(e) {
   else if (ghost && !guiado) rec = run.visits < ghost.visits ? T.behind("—").replace("— s", `${ghost.visits - run.visits} ✓`) : T.behind((run.t - ghost.t).toFixed(1));
   window.__i.ghost = { saved: !!rec && rec.startsWith(T.rec("").slice(0, 5)), guiado, points: huella.length };
   document.getElementById("e1").textContent = T.e1(e.visits, e.of); document.getElementById("e2").textContent = T.e2(e.t.toFixed(1), e.lost, e.faults, e.level.toFixed(2));
+  if (RETO) { const won = e.visits > RETO.v || (e.visits === RETO.v && e.t <= RETO.t); rec = (won ? T.retoWin : T.retoLose((e.t - RETO.t).toFixed(1))) + (rec ? " · " + rec : ""); }
   if (rec) document.getElementById("e3").textContent = rec + " · " + T.e3;
+  document.getElementById("share").onclick = () => share({ visits: e.visits, of: e.of, t: e.t, rec, hash: lastR.hash }, shot);
   document.getElementById("rl").innerHTML = rs.map((r) => `<li>${r.uri} · ${r.tier} · ${r.name || r.town} · #${r.hash.slice(0, 8)}</li>`).join("");
   document.getElementById("head").textContent = pager.ae + (meta ? " · " + meta.attribution : "") + (calles ? " · calles © OpenStreetMap contributors (ODbL)" : ""); document.getElementById("ver").href = pager.link(lastR);
   document.getElementById("end").hidden = false;
@@ -186,10 +203,78 @@ async function end(e) {
   if (window.PASSPORT) PASSPORT.stamp("kit", { result: { visits: e.visits, of: e.of, lost: e.lost, faults: e.faults }, level: e.level, receipts: rs.length, head: pager.ae })
     .then((s) => (window.__i.stamp = s)).catch((err) => (window.__i.stampError = String(err)));
 }
+// 📤 Compartir: una tarjeta 9:16 con el último cuadro del vuelo. Sale por la hoja de compartir del teléfono; nada se sube a ningún lado.
+function card(r, shot) {
+  const W = 1080, H = 1920, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
+  x.fillStyle = INK; x.fillRect(0, 0, W, H); x.textAlign = "center";
+  x.fillStyle = CREAM; x.font = "600 92px Georgia,serif"; x.fillText("MI PUEBLO🧩", W / 2, 190);
+  x.fillStyle = CYAN; x.font = "700 40px ui-monospace,Menlo,monospace"; x.fillText(P.nombre.toUpperCase() + " · " + (EN ? "SATELLITE 3D" : "SATÉLITE 3D"), W / 2, 262);
+  const side = Math.min(shot.width, shot.height), sx = (shot.width - side) / 2, sy = (shot.height - side) / 2; x.drawImage(shot, sx, sy, side, side, 0, 330, W, W);
+  x.strokeStyle = GOLD; x.lineWidth = 4; x.strokeRect(2, 330, W - 4, W);
+  x.fillStyle = GOLD; x.font = "700 128px Georgia,serif"; x.fillText(`${r.visits}/${r.of}`, W / 2, 1560);
+  x.fillStyle = CREAM; x.font = "600 54px Georgia,serif"; x.fillText(`${T.places} · ${r.t.toFixed(1)} s`, W / 2, 1640);
+  if (r.rec) { x.fillStyle = GREEN; x.font = "600 40px Georgia,serif"; x.fillText(r.rec.slice(0, 44), W / 2, 1712); }
+  x.fillStyle = CREAM; x.font = "700 46px ui-monospace,Menlo,monospace"; x.fillText(T.beat + " æl.net/kit", W / 2, 1800);
+  x.globalAlpha = 0.6; x.font = "26px ui-monospace,Menlo,monospace"; x.fillText(`æ:///kit · #${r.hash.slice(0, 8)} · ${EN ? "v| signed by a human" : "v| firmado por un humano"}`, W / 2, 1852);
+  x.font = "22px ui-monospace,Menlo,monospace"; x.fillText("Copernicus Sentinel-2 · " + (TOWN ? "Terrain Tiles" : "Copernicus DEM") + " · © OpenStreetMap · #opensourceware", W / 2, 1890);
+  return c;
+}
+async function share(r, shot) {
+  const url = `https://xn--l-3fa.net/kit/?reto=${r.t.toFixed(1)}&v=${r.visits}` + (TOWN ? `&lugar=${P.lat.toFixed(4)},${P.lon.toFixed(4)}&n=${encodeURIComponent(P.nombre)}` : ""), text = T.shareTxt(r.visits, r.of, r.t.toFixed(1), P.nombre) + " #opensourceware";
+  const blob = await new Promise((ok) => card(r, shot).toBlob(ok, "image/png")), file = new File([blob], "mi-pueblo.png", { type: "image/png" });
+  window.__i.share = { url, text, bytes: blob.size };
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) return await navigator.share({ files: [file], text: text + " " + url });
+    if (navigator.share) return await navigator.share({ text, url });
+  } catch (err) { if (err && err.name === "AbortError") return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "mi-pueblo.png"; a.click();
+  try { await navigator.clipboard.writeText(text + " " + url); } catch (err) {}
+}
+// 🌎 GENERA TU PUEBLO: hornear.js trae satélite, relieve, calles y lugares; aquí solo se ponen en el juego.
+const TKEY = "oraegn.kit.mipueblo", $ = (id) => document.getElementById(id);
+function toCanvas(px) { const c = document.createElement("canvas"); c.width = px.w; c.height = px.h; const x = c.getContext("2d"), id = x.createImageData(px.w, px.h); id.data.set(px.d); x.putImageData(id, 0, 0); return c; }
+function useTown(t, colorImg, z) {
+  TOWN = t; P = Object.assign({}, t.pueblo); PARADAS = t.paradas; meta = t.meta; calles = t.calles;
+  T3 = TERRENO3D.create({ places: [{ id: P.id }], span: () => [0, K.L + 3000] }); T3.add(P.id, colorImg, z, t.zmax);
+  $("s1").textContent = T.s1t(P.nombre); $("go").textContent = T.flyTo(P.nombre); $("origen").textContent = T.origen(K.PUEBLO.nombre); $("origen").hidden = false; loadGhost();
+}
+function saveTown(t, colorC, zC) { try { ls && ls.setItem(TKEY, JSON.stringify({ pueblo: t.pueblo, paradas: t.paradas, meta: t.meta, calles: t.calles, zmax: t.zmax, color: colorC.toDataURL("image/jpeg", 0.86), z: zC.toDataURL("image/png") })); } catch (e) {} }
+function loadTown() { let s = null; try { s = ls && JSON.parse(ls.getItem(TKEY) || "null"); } catch (e) {} if (!s || !s.color) return;
+  const im = new Image(), zi = new Image(); let n = 0; const done = () => { if (++n < 2) return; const c = document.createElement("canvas"); c.width = zi.width; c.height = zi.height; const x = c.getContext("2d"); x.drawImage(zi, 0, 0);
+    useTown(s, im, { d: x.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height }); };
+  im.onload = done; zi.onload = done; im.src = s.color; zi.src = s.z; }
+let gt = null; const needGT = () => window.GeoTIFF ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "vendor/geotiff.js"; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+const decodePNG = (u) => new Promise((ok, no) => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => { const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; const x = c.getContext("2d"); x.drawImage(im, 0, 0); ok({ d: x.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height }); }; im.onerror = () => no(new Error("relieve")); im.src = u; });
+async function bake(o) {
+  const st = $("gstat"); $("glist").innerHTML = ""; $("gsheet").hidden = false; $("start").hidden = true;
+  try { await needGT(); gt = gt || HORNEAR.create({ GeoTIFF: window.GeoTIFF, decodePNG });
+    const t = await gt.hornear(o, (k) => (st.textContent = T.steps[k] || k));
+    if (t.paradas.length < 2) throw new Error(T.gfew);
+    const cc = toCanvas(t.color), zc = toCanvas(t.z); useTown(t, cc, t.z); saveTown(t, cc, zc);
+    if (window.JUICE) JUICE.sfx("arrive"); setTimeout(() => { $("gsheet").hidden = true; $("start").hidden = false; }, 500);
+  } catch (e) { st.textContent = T.gfail + (e && e.message || e); }
+}
+$("gen").onclick = () => { $("start").hidden = true; $("gsheet").hidden = false; $("gstat").textContent = ""; setTimeout(() => $("gq").focus(), 50); };
+$("gback").onclick = () => { $("gsheet").hidden = true; $("start").hidden = false; };
+$("gform").onsubmit = async (e) => { e.preventDefault(); const q = $("gq").value.trim(); if (!q) return; $("gstat").textContent = T.steps["🔎"];
+  try { await needGT(); gt = gt || HORNEAR.create({ GeoTIFF: window.GeoTIFF, decodePNG }); const rs = await gt.buscar(q); $("gstat").textContent = rs.length ? "" : "—";
+    $("glist").innerHTML = ""; for (const r of rs) { const b = document.createElement("button"); b.className = "btn ghost"; b.style.cssText = "font-size:15px;padding:10px 14px;text-align:left"; b.textContent = r.lugar.slice(0, 70); b.onclick = () => bake(r); $("glist").appendChild(b); }
+  } catch (err) { $("gstat").textContent = T.gfail + err.message; } };
+$("gloc").onclick = () => { if (!navigator.geolocation) return; $("gstat").textContent = T.steps["🔎"];
+  navigator.geolocation.getCurrentPosition(async (pos) => { try { await needGT(); gt = gt || HORNEAR.create({ GeoTIFF: window.GeoTIFF, decodePNG });
+      // privacidad: nunca tu punto exacto; el centro del pueblo (o tu punto redondeado a ~1 km)
+      const lat = pos.coords.latitude, lon = pos.coords.longitude, nombre = await gt.nombreDe(lat, lon), rs = await gt.buscar(nombre).catch(() => []);
+      const near = rs.find((r) => Math.hypot(r.lat - lat, (r.lon - lon) * Math.cos(lat * Math.PI / 180)) < 0.15);
+      bake(near || { lat: Math.round(lat * 100) / 100, lon: Math.round(lon * 100) / 100, nombre }); } catch (err) { $("gstat").textContent = T.gfail + err.message; } },
+    (err) => ($("gstat").textContent = T.gfail + err.message), { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 }); };
+$("origen").onclick = (e) => { e.preventDefault(); try { ls && ls.removeItem(TKEY); } catch (err) {} location.href = location.pathname; };
+const LUGAR = (Q.get("lugar") || "").split(",").map(Number);
+if (LUGAR.length === 2 && LUGAR.every(isFinite)) bake({ lat: LUGAR[0], lon: LUGAR[1], nombre: (Q.get("n") || "").slice(0, 40) || undefined }); else loadTown();
+
 function start() {
-  g = K.createGame({ seed: +(Q.get("seed") || 2027), tease }); if (window.JUICE) JUICE.start(); if (window.GUIA) GUIA.begin("kit", auto);
+  g = K.createGame({ seed: +(Q.get("seed") || 2027), tease, pueblo: P, paradas: PARADAS }); if (window.JUICE) JUICE.start(); if (window.GUIA) GUIA.begin("kit", auto);
   window.__i = { g, pager, result: null }; document.getElementById("start").hidden = true; document.getElementById("end").hidden = true;
-  document.getElementById("pad").hidden = auto; running = true; last = 0; pager.page({ from: "ORÆGN", msg: T.start, ms: 2400 }); requestAnimationFrame(frame);
+  document.getElementById("pad").hidden = auto; running = true; last = 0; pager.page({ from: "ORÆGN", msg: `ORÆGN · MI PUEBLO🧩\n${P.nombre}`, ms: 2400 }); requestAnimationFrame(frame);
 }
 document.getElementById("go").onclick = start; document.getElementById("again").onclick = () => location.reload();
 const sndB = document.getElementById("snd"), sndLabel = () => { sndB.textContent = window.JUICE && JUICE.on ? T.sndOn : T.sndOff; }; sndLabel();
