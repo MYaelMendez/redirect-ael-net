@@ -100,6 +100,22 @@
     "en": "Fly into the right English word and sign with v|."
    },
    "tv": true
+  },
+  {
+   "id": "kit",
+   "emoji": "🧩",
+   "name": "MI PUEBLO",
+   "es": "El kit: vuela tu pueblo en 3D y haz tu propio juego",
+   "en": "The kit: fly your town in 3D and make your own game",
+   "url": "https://xn--l-3fa.net/kit/",
+   "level": true,
+   "ficha": "https://xn--l-3fa.net/kit/ficha/",
+   "guia": {
+    "ev": "visita",
+    "es": "Visita un lugar: entra al anillo, frena y mantén v|.",
+    "en": "Visit a place: enter the ring, slow, hold v|."
+   },
+   "tv": true
   }
  ]
 }
