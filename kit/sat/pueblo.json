@@ -1,0 +1,14 @@
+{
+ "id": "zacapa",
+ "lon": -89.53,
+ "lat": 14.97,
+ "half_deg": 0.07,
+ "pixel_m": 29.4,
+ "scene": "S2B_15PZS_20261129_0_L2A",
+ "datetime": "2026-11-29T16:39:29.174000Z",
+ "cloud": 2.24,
+ "z_min_m": 152,
+ "z_max_m": 1052,
+ "source_pixel_m": 10,
+ "attribution": "Contains modified Copernicus Sentinel data 2026 · Copernicus DEM GLO-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA"
+}
