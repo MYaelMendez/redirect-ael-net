@@ -2,7 +2,7 @@
   "format": "oraegn.game/0",
   "id": "kit",
   "name": "MI PUEBLO🧩",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "license": "MIT",
   "author": "Yæl Méndez · L:// Instituto Luterano Latinoamericano",
   "kit": true,
@@ -40,24 +40,31 @@
     "attribution": "Contains modified Copernicus Sentinel data · Copernicus DEM GLO-30"
   },
   "streets": "© OpenStreetMap contributors (ODbL)",
+  "generate": {
+    "in_browser": "hornear.js: Nominatim → Sentinel-2 COG window (geotiff.js, MIT © EOX) → AWS Terrain Tiles → OSM streets + named places; stops picked by DP (south→north, flyable)",
+    "privacy": "location → town centre only"
+  },
   "tests": [
     "node tests/test.js"
   ],
   "proven": "only signed visits count, care rule, adaptive both ways, replay, manifest hashes",
   "not_proven": "drawing, sound, phone feel; receipts are integrity, not signatures",
   "files": {
-    "game.js": "e126a82fc3cd30a45fe48a54cd0863e8534009c636b6065eb7df0c9f86672645",
-    "index.html": "e0376139f354a79db549b492206782699734bff72129794ca75bbdfaf95f7234",
+    "game.js": "c86ad56c7cc225453c7a8c093cc92fadaac8cf29faad61a1f6b641b1d6542cfe",
+    "index.html": "bb147be25cfd62fbf609c9506c9136587f3df9f33f9b8e75244669164398a7ff",
     "paegr.js": "173d5cb6e620f1408a6bfb149e4420e8b76a5616691e6b9a1ef7df4ffa92b18b",
     "terreno3d.js": "4c36ae70047e13302c6c0b69c55d057809cb714dc8618617d6103eda2ffb698d",
     "sat/pueblo.jpg": "1d502b6bb9fec65a06989cb1c5c83e542a11875be6f98b6af5aa13015da24f41",
     "sat/pueblo-z.png": "be7c6405ee36d7ada9906ea84f49e364b335bf79ea4adbcbc449f441457be883",
     "sat/pueblo.json": "ce6e5db8f8140b6fba069551329f9ee8bc4cedcdd01c323e77f3a1eb469a04a9",
     "sat/calles.json": "34928787529f2aa0bdd7e44655cfa9ec48af0eebd177cfd396632717b4ce4b48",
-    "tests/test.js": "3715936bddef87def1c6b9eb016c5ae1eac75e418811e72bc2e757f73bdebb1f",
+    "tests/test.js": "fa660f2d2d5ff520b5656ad0304d81e75a3d2c9e032eb19f376652c3a9f38817",
     "tests/golden.json": "fef45ef2b2fc40a43e45e073951b366b7a39d814aea7254831e2909936fdfb47",
     "tools/hornear.py": "79c7731c912a81c1dd3a400af631dec332ba5a6a28611b93d4542995fb935388",
-    "tools/manifest.js": "61124438e75e9271b96e4d5605f142900bdf49e57b5345c46a5bf4d7785a1b3b",
-    "LEEME.md": "5a960d1e205fd7614ac47259c9eb6358afc57c7020a08afcd69c36abb10f64df"
+    "hornear.js": "5d3c0984bc3f67a5e14b83120a01d08c40a8aede11c989ea94c6d7f2661693af",
+    "vendor/geotiff.js": "cb5c9731bfee1f8bff1728e54e4436ada81ea3258b178a3d6603c61b58d99e6c",
+    "vendor/geotiff.LICENSE": "da0811089f254e909f69f75fa496ca97e5167a8eaa945d9a6bffdd8499b47a49",
+    "tools/manifest.js": "0e317495132d8c06d5963d19352509973248c8c3a1bd8d5a9bacc23229b3ab33",
+    "LEEME.md": "2ba9eede914d1b743ffda924b7f9d7a6a47101859c48dbf8ba6d3ddf8ae7b51f"
   }
 }
