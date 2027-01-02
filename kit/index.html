@@ -1,0 +1,191 @@
+<!doctype html>
+<!-- MI PUEBLO🧩 · el kit de ORÆGN · MIT © 2027 Yæl Méndez · L:// Instituto Luterano Latinoamericano · #opensourceware
+     Reglas: game.js (probado en node). Este archivo solo dibuja y escucha. Cambia primero game.js, después esto. -->
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>MI PUEBLO🧩 · ORÆGN</title>
+<meta name="description" content="El kit de ORÆGN: vuela sobre un pueblo real en 3D desde satélite, visita sus lugares y firma con v|. Clónalo y haz el tuyo.">
+<meta name="theme-color" content="#0E0E0C">
+<link rel="canonical" href="https://xn--l-3fa.net/kit/">
+<meta property="og:title" content="MI PUEBLO🧩 · el kit de ORÆGN"><meta property="og:description" content="Clónalo y haz el juego de tu pueblo. #opensourceware">
+<style>
+html,body{margin:0;height:100%;background:#0E0E0C;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{display:block;width:100vw;height:100dvh}
+.ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#F2E8CF;font-family:"Libre Caslon Text","EB Garamond",Georgia,serif;text-align:center;padding:28px;background:#0E0E0Cdd}
+.ui h1{font-weight:600;font-size:clamp(38px,11vw,70px);margin:0}.ui h1 b{color:#E8B53A;font-weight:600}
+.ui p{margin:0;max-width:32ch;font-size:17px;line-height:1.45;opacity:.9}.ui i{color:#E8B53A}
+.ui small{opacity:.6;font-size:12px;font-family:ui-monospace,Menlo,monospace;max-width:36ch;overflow-wrap:anywhere}
+.btn{font:600 18px Georgia,serif;color:#0E0E0C;background:#E8B53A;border:0;border-radius:40px;padding:14px 34px;cursor:pointer}
+.ghost{background:transparent;color:#E8B53A;border:1px solid #E8B53A;text-decoration:none}
+.pad{position:fixed;left:12px;right:12px;bottom:max(18px,env(safe-area-inset-bottom));height:150px;display:block;z-index:5}
+.pad button{width:64px;height:64px;border-radius:50%;border:1.5px solid #F2E8CF88;background:#0E0E0C99;color:#F2E8CF;font:600 22px Georgia,serif}
+.pad #hold{width:88px;height:88px;border-color:#E8B53A;color:#E8B53A;font:700 26px ui-monospace,Menlo,monospace}.pad #hold.on{background:#E8B53A;color:#0E0E0C}
+.pad .gmr button.hand{width:auto;height:auto;border-radius:10px;font:600 12px ui-monospace,Menlo,monospace;color:#E8B53A;background:none;border:1px solid rgba(232,181,58,.6);padding:2px 7px}
+.pad .gmr button.tilt{width:auto;height:auto;border-radius:12px;font:16px system-ui;color:#E8B53A;border-color:rgba(232,181,58,.6);background:none}.pad .gmr button.tilt.on{background:#00f3ff;color:#0E0E0C}
+.pad .gmr .z{background:rgba(14,14,12,.94)}.pad .gmr #hold{width:min(96px,58%);height:auto}.pad[hidden]{display:none}html[data-gaemr=remote] .pad{display:none!important}
+html:not([data-gaemr=remote]) .paegr{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 164px)!important}html[data-gsq][data-gsq] .paegr{top:calc(var(--gsq) + 6px)!important;bottom:auto!important}
+ul.r{list-style:none;padding:0;margin:0;font:12px/1.6 ui-monospace,Menlo,monospace;text-align:left;max-height:30vh;overflow:auto}
+[hidden]{display:none!important}
+</style></head><body>
+<canvas id="c"></canvas>
+<div class="pad" id="pad" hidden><button id="L" aria-label="izquierda">◀</button><button id="hold" aria-label="v| frena y firma">v|</button><button id="R" aria-label="derecha">▶</button></div>
+<div class="ui" id="start">
+  <h1>MI PUEBLO<b>🧩</b></h1>
+  <p id="s1"></p><p id="s2"><i></i></p>
+  <button class="btn" id="go"></button>
+  <button class="btn ghost" id="snd" type="button"></button>
+  <a class="btn ghost" id="home" href="https://xn--l-3fa.net/">🛩️ ORÆGN</a>
+  <small>ORÆGN · æ:///kit · #opensourceware</small>
+</div>
+<div class="ui" id="end" hidden>
+  <h1 id="e1"></h1><p id="e2"></p><p id="e3"></p><ul class="r" id="rl"></ul><small id="head"></small>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><a class="btn ghost" id="ver" target="_blank" rel="noopener"></a><button class="btn" id="again"></button><a class="btn ghost" href="https://xn--l-3fa.net/">🛩️ ORÆGN</a></div>
+</div>
+<script src="../gaemr.js"></script>
+<script src="paegr.js"></script>
+<script src="game.js"></script>
+<script src="terreno3d.js"></script>
+<script src="../passport.js"></script>
+<script src="../guia.js"></script>
+<script src="../juice.js"></script>
+<script src="../clone.js"></script>
+<script>
+"use strict";
+const Q = new URLSearchParams(location.search), K = KIT, P = K.PUEBLO;
+const EN = Q.get("lang") === "en" || (!Q.get("lang") && /^en/.test(navigator.language || ""));
+const T = EN ? {
+  s1: `Fly a saucer over ${P.nombre}, a real town from satellite in 3D, and visit its places. This game is a kit: clone it and make the one for your town.`,
+  s2: "Enter each ring, slow down and hold v| to sign the visit. Only you sign.", go: "Fly", again: "Fly again", ver: "Verify last receipt",
+  stop: (p) => `${p.nombre}\n${p.en}\nenter the ring, slow, hold v|`, visit: (u, n) => `${u}\nv| ${n} ✓`, lost: (n) => `No signature · ${n}`, fault: (n) => `Too fast near ${n} · slow down`,
+  e1: (v, n) => `${v} of ${n} places visited`, e2: (t, l, f, lv) => `${t} s · lost ${l} · faults ${f} · level ${lv}`, e3: "Don't like it? Clone it and make it better: change the places in game.js.",
+  level: "level", goal: "goal 80%", sndOn: "🔊 Sound on", sndOff: "🔇 Sound off", start: `ORÆGN · MI PUEBLO🧩\n${P.nombre}`
+} : {
+  s1: `Vuela un platillo sobre ${P.nombre}, un pueblo real desde satélite en 3D, y visita sus lugares. Este juego es un kit: clónalo y haz el de tu pueblo.`,
+  s2: "Entra en cada anillo, frena y mantén v| para firmar la visita. Solo tú firmas.", go: "Volar", again: "Volar otra vez", ver: "Verificar último recibo",
+  stop: (p) => `${p.nombre}\n${p.es}\nentra al anillo, frena, mantén v|`, visit: (u, n) => `${u}\nv| ${n} ✓`, lost: (n) => `Sin firma · ${n}`, fault: (n) => `Muy rápido cerca de ${n} · despacio`,
+  e1: (v, n) => `${v} de ${n} lugares visitados`, e2: (t, l, f, lv) => `${t} s · perdidos ${l} · faltas ${f} · nivel ${lv}`, e3: "¿No te gusta? Clónalo y mejóralo: cambia las paradas en game.js.",
+  level: "nivel", goal: "meta 80%", sndOn: "🔊 Sonido: sí", sndOff: "🔇 Sonido: no", start: `ORÆGN · MI PUEBLO🧩\n${P.nombre}`
+};
+document.documentElement.lang = EN ? "en" : "es";
+for (const k of ["s1", "go", "ver", "again", "e3"]) document.getElementById(k).textContent = T[k];
+document.querySelector("#s2 i").textContent = T.s2;
+
+const GOLD = "#E8B53A", CREAM = "#F2E8CF", INK = "#0E0E0C", CYAN = "#00f3ff", RED = "#ff5a4a", GREEN = "#3DDC84", JADE = "#2fd18a";
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const cv = document.getElementById("c"), cx = cv.getContext("2d");
+let DPR = 1, VW = 0, VH = 0;
+function size() { DPR = Math.min(2, devicePixelRatio || 1); VW = innerWidth; VH = innerHeight; cv.width = VW * DPR; cv.height = VH * DPR; }
+addEventListener("resize", size); size();
+const pager = PAEGR.create({ space: "kit", genesis: "MI PUEBLO🧩 · GENESIS · HUMAN://ROOT · " + P.nombre, beep: !Q.has("mute") && !window.JUICE });
+let g = null, last = 0, input = { steer: 0, hold: false }, keys = {}, auto = Q.get("auto") === "1", running = false, flash = null, camX = 0;
+const tease = Q.get("tease") || null;
+function line(w = 1.6, c = GOLD, a = 1) { cx.lineWidth = w; cx.strokeStyle = c; cx.globalAlpha = a; cx.lineCap = "round"; cx.lineJoin = "round"; }
+
+// 🛰️ el pueblo desde satélite: sat/pueblo.jpg (color) + sat/pueblo-z.png (altura) + sat/pueblo.json (de dónde salió). Hornea el tuyo con tools/hornear.py
+let meta = null; const T3 = TERRENO3D.create({ places: [{ id: P.id }], span: () => [0, K.L + 3000] });
+fetch("sat/pueblo.json").then((r) => r.json()).then((m) => { meta = m; const im = new Image(), zi = new Image(); let z = null;
+  const add = () => { if (im.naturalWidth && z) T3.add(P.id, im, z, m.z_max_m); };
+  im.onload = add; zi.onload = () => { const c = document.createElement("canvas"); c.width = zi.width; c.height = zi.height; const x = c.getContext("2d"); x.drawImage(zi, 0, 0); z = { d: x.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height }; add(); };
+  im.src = "sat/pueblo.jpg"; zi.src = "sat/pueblo-z.png"; }).catch(() => {});
+
+function saucer(x, y, k, col, t, tilt) { const bob = RM ? 0 : Math.sin(t / 260) * 2; cx.save(); cx.translate(x, y); cx.rotate(tilt || 0); cx.translate(-x, -y);
+  line(2, col, 1); cx.beginPath(); cx.ellipse(x, y + bob, 32 * k, 9 * k, 0, 0, 7); cx.stroke(); cx.beginPath(); cx.ellipse(x, y - 4 * k + bob, 15 * k, 13 * k, 0, Math.PI, 0); cx.stroke();
+  const hy = y - 9 * k + bob; cx.globalAlpha = 1; cx.fillStyle = JADE; cx.beginPath(); cx.arc(x, hy, 6 * k, 0, 7); cx.fill(); cx.fillStyle = INK; cx.fillRect(x - 4.5 * k, hy - 2.5 * k, 9 * k, 4 * k);
+  for (let i = -1; i <= 1; i++) { cx.fillStyle = (Math.floor(t / 300) + i) % 3 === 0 && !RM ? CREAM : col; cx.beginPath(); cx.arc(x + i * 16 * k, y + 3 * k + bob, 2.6 * k, 0, 7); cx.fill(); }
+  cx.restore(); }
+
+function draw(t, dt) {
+  const s = g.state, ready = T3.ready(P.id);
+  camX += (s.x * 0.8 - camX) * Math.min(1, dt * 4); T3.setCamera(s, VW, VH, camX);
+  if (ready) T3.draw(cx, VW > 700 ? 0.4 : 0.5); else { cx.globalAlpha = 1; cx.fillStyle = INK; cx.fillRect(0, 0, VW, VH); }
+  const H0 = T3.SHIP_H - 130, pr = (x, y, h = H0) => T3.proj(x, y, h);
+  // los bordes del vuelo
+  for (const side of [-1, 1]) { line(2, GOLD, 0.7); cx.beginPath(); let st = false; for (let wy = s.y - T3.BACK + 120; wy < s.y + 8000; wy += 200) { const p = pr(side * (K.HALF + 60), wy); if (!p) continue; st ? cx.lineTo(p.x, p.y) : cx.moveTo(p.x, p.y); st = true; } cx.stroke(); }
+  // las paradas: un poste, un anillo y su nombre (de lejos a cerca)
+  const far = s.stops.filter((q) => q.wy > s.y - 500 && q.wy < s.y + 9000).sort((a, b) => b.wy - a.wy);
+  for (const q of far) { const col = q.visited ? GREEN : q.done ? RED : q.cuidado ? CYAN : GOLD, base = pr(q.x, q.wy, 0), top = pr(q.x, q.wy, T3.SHIP_H + 260); if (!base || !top) continue;
+    const fade = Math.max(0.2, Math.min(1, 1.25 - top.d / 9000)) * (q.done && !q.visited ? 0.45 : 1);
+    line(Math.max(1.2, 3 * top.k), col, fade); cx.beginPath(); cx.moveTo(base.x, base.y); cx.lineTo(top.x, top.y); cx.stroke();
+    const rc = pr(q.x, q.wy, T3.SHIP_H), rr = K.ALCANCE * T3.cam.fx / rc.d; line(Math.max(1.2, 2.4 * rc.k), col, fade); cx.beginPath(); cx.ellipse(rc.x, rc.y, rr, rr * 0.3, 0, 0, 7); cx.stroke();
+    const za = pr(q.x - K.ALCANCE, q.wy - K.ZONA, T3.SHIP_H), zb = pr(q.x + K.ALCANCE, q.wy - K.ZONA, T3.SHIP_H), a = pr(q.x - K.ALCANCE, q.wy, T3.SHIP_H), b = pr(q.x + K.ALCANCE, q.wy, T3.SHIP_H);
+    if (za && zb && !q.done) { line(1.2, col, fade * 0.5); cx.setLineDash([4, 8]); cx.beginPath(); cx.moveTo(za.x, za.y); cx.lineTo(a.x, a.y); cx.moveTo(zb.x, zb.y); cx.lineTo(b.x, b.y); cx.stroke(); cx.setLineDash([]); }
+    cx.globalAlpha = fade; cx.fillStyle = col; cx.textAlign = "center"; cx.font = "700 " + Math.max(10, Math.round(Math.max(14, VW * 0.042) * Math.min(1.3, top.k * 1.1))) + "px ui-monospace,Menlo,monospace";
+    cx.fillText((q.visited ? "✓ " : "") + q.nombre, top.x, top.y - 8); }
+  // tu platillo
+  const me = pr(s.x, s.y, T3.SHIP_H), k = VW / 1900 * 3;
+  if (me) { if (s.hold > 0) { const p = Math.min(1, s.hold / K.HOLD); cx.globalAlpha = 0.15 + p * 0.35; cx.fillStyle = GOLD; cx.beginPath(); cx.moveTo(me.x - 10 * k, me.y - 8 * k); cx.lineTo(me.x + 10 * k, me.y - 8 * k); cx.lineTo(me.x + 24 * k, me.y - 60 * k); cx.lineTo(me.x - 24 * k, me.y - 60 * k); cx.fill(); }
+    saucer(me.x, me.y, k, g.__hold ? RED : GOLD, t, RM ? 0 : Math.max(-0.35, Math.min(0.35, s.vx * 0.0008)));
+    if (flash && t - flash.t < 900) { const a2 = 1 - (t - flash.t) / 900; line(3, flash.ok ? GREEN : RED, a2); cx.beginPath(); cx.arc(me.x, me.y, 30 * k + (1 - a2) * 60, 0, 7); cx.stroke(); } }
+  cx.globalAlpha = 1;
+}
+function hud() {
+  const s = g.state, m = 14, w = VW - 2 * m, top = 18, ry = top + 22;
+  cx.globalAlpha = 1; cx.fillStyle = CREAM; cx.textAlign = "left"; cx.font = "600 15px Georgia,serif"; cx.fillText("MI PUEBLO🧩", m, top + 4);
+  cx.textAlign = "right"; cx.font = "13px ui-monospace,Menlo,monospace"; cx.fillText(`✓ ${s.visits}/${s.stops.length} · 📟 ${pager.receipts.length}`, VW - m, top + 4);
+  line(1, CREAM, 0.35); cx.beginPath(); cx.moveTo(m, ry); cx.lineTo(m + w, ry); cx.stroke(); line(2, GOLD, 1); cx.beginPath(); cx.moveTo(m, ry); cx.lineTo(m + w * Math.min(1, s.y / K.L), ry); cx.stroke();
+  for (const q of s.stops) { const px = m + w * q.wy / K.L; cx.fillStyle = !q.done ? INK : q.visited ? GREEN : RED; cx.strokeStyle = GOLD; cx.lineWidth = 1; cx.beginPath(); cx.rect(px - 3.5, ry - 3.5, 7, 7); cx.fill(); cx.stroke(); }
+  cx.textAlign = "left"; cx.fillStyle = CYAN; cx.font = "700 11px ui-monospace,Menlo,monospace"; cx.fillText(P.nombre.toUpperCase(), m, ry + 18);
+  if (meta) { const z = T3.ready(P.id) ? T3.groundM(s.x, s.y) : null; cx.fillStyle = CREAM; cx.font = "11px ui-monospace,Menlo,monospace";
+    cx.fillText(`🛰️ ${String(meta.datetime).replace(/^\w+ /, "").slice(0, 10)} · nubes ${meta.cloud}%${z == null ? "" : " · z " + z.toLocaleString("es") + " m"}`, m, ry + 34);
+    cx.globalAlpha = 0.55; cx.font = "9px ui-monospace,Menlo,monospace"; cx.fillText("Copernicus Sentinel-2 · Copernicus DEM", m, VH - 6); cx.globalAlpha = 1; }
+  const cl = s.outcomes.filter(Boolean).length; cx.textAlign = "right"; cx.fillStyle = CREAM; cx.font = "12px ui-monospace,Menlo,monospace"; cx.fillText(`${T.level} ${s.level.toFixed(2)} · ${cl}/${s.outcomes.length} · ${T.goal}`, VW - m, ry + 18);
+}
+function frame(now) {
+  if (!running) return;
+  const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+  let inp = auto ? K.autopilot(g) : { steer: (keys.ArrowRight || keys.R ? 1 : 0) - (keys.ArrowLeft || keys.L ? 1 : 0) + input.steer, hold: input.hold || !!keys[" "] || !!keys.ArrowDown };
+  if (window.GUIA) inp = GUIA.input(inp, () => K.autopilot(g), dt);
+  g.__hold = inp.hold; const hb = document.getElementById("hold"); if (hb) hb.classList.toggle("on", !!inp.hold);
+  let signP = 0; for (const e of g.step(dt, inp)) { if (window.GUIA) GUIA.event(e); if (e.type === "sign") signP = e.p; onEvent(e, now); }
+  const J = window.JUICE, s = g.state; if (J) { J.hold(signP); J.tension(s.at != null ? 1 : 0.2); }
+  const [ox, oy] = J ? J.fx.offset(dt) : [0, 0]; cx.setTransform(DPR, 0, 0, DPR, ox * DPR, oy * DPR); draw(now, dt); if (J) J.fx.draw(cx, dt);
+  cx.setTransform(DPR, 0, 0, DPR, 0, 0); hud();
+  if (!g.state.done) requestAnimationFrame(frame);
+}
+function onEvent(e, now) {
+  const J = window.JUICE, s = g.state, me = T3.proj(s.x, s.y, T3.SHIP_H);
+  if (e.type === "parada") { const q = s.stops[e.i]; pager.page({ from: "🧩 " + q.nombre, msg: T.stop(q), tier: "ae2", sticky: true }); if (J) { J.sfx("gate"); J.buzz(10); } }
+  else if (e.type === "sign") pager.sign(e.p);
+  else if (e.type === "visita") { flash = { t: now, ok: true }; if (J) { J.sfx("right"); J.buzz([18, 40, 18]); J.fx.kick(6); if (me) J.fx.burst(me.x, me.y, GOLD, 34, 260); }
+    pager.receipt({ tier: "æ2", place: e.id, name: e.nombre, town: P.nombre, authority: "principal · human hold v|" }).then((r) => pager.page({ from: "v| · wætz", msg: T.visit(r.uri, e.nombre), ms: 2200 })); }
+  else if (e.type === "perdida") { flash = { t: now, ok: false }; pager.page({ from: "HUMAN://ROOT", msg: T.lost(e.nombre), tier: "no", ms: 2200 }); if (J) { J.sfx("missed"); J.buzz(60); J.fx.kick(8); } }
+  else if (e.type === "falta") { pager.page({ from: "wætz", msg: T.fault(e.nombre), tier: "no", ms: 2000 }); if (J) { J.sfx("wrong"); J.buzz(120); J.fx.kick(12); } }
+  else if (e.type === "llega") { if (J) { J.sfx("arrive"); J.buzz([20, 60, 20, 60, 40]); } setTimeout(() => end(e), 900); }
+}
+async function end(e) {
+  running = false; document.getElementById("pad").hidden = true; pager.clear(); if (window.JUICE) setTimeout(() => JUICE.stop(), 1800);
+  await pager.receipt({ tier: "æ1", arrive: P.id, town: P.nombre, seconds: e.t, visits: e.visits, lost: e.lost, faults: e.faults, level: +e.level.toFixed(2) });
+  const rs = pager.receipts, lastR = rs[rs.length - 1];
+  document.getElementById("e1").textContent = T.e1(e.visits, e.of); document.getElementById("e2").textContent = T.e2(e.t.toFixed(1), e.lost, e.faults, e.level.toFixed(2));
+  document.getElementById("rl").innerHTML = rs.map((r) => `<li>${r.uri} · ${r.tier} · ${r.name || r.town} · #${r.hash.slice(0, 8)}</li>`).join("");
+  document.getElementById("head").textContent = pager.ae + (meta ? " · " + meta.attribution : ""); document.getElementById("ver").href = pager.link(lastR);
+  document.getElementById("end").hidden = false;
+  window.__i.result = { visits: e.visits, lost: e.lost, faults: e.faults, level: e.level, receipts: rs.length, head: pager.ae };
+  if (window.PASSPORT) PASSPORT.stamp("kit", { result: { visits: e.visits, of: e.of, lost: e.lost, faults: e.faults }, level: e.level, receipts: rs.length, head: pager.ae })
+    .then((s) => (window.__i.stamp = s)).catch((err) => (window.__i.stampError = String(err)));
+}
+function start() {
+  g = K.createGame({ seed: +(Q.get("seed") || 2027), tease }); if (window.JUICE) JUICE.start(); if (window.GUIA) GUIA.begin("kit", auto);
+  window.__i = { g, pager, result: null }; document.getElementById("start").hidden = true; document.getElementById("end").hidden = true;
+  document.getElementById("pad").hidden = auto; running = true; last = 0; pager.page({ from: "ORÆGN", msg: T.start, ms: 2400 }); requestAnimationFrame(frame);
+}
+document.getElementById("go").onclick = start; document.getElementById("again").onclick = () => location.reload();
+const sndB = document.getElementById("snd"), sndLabel = () => { sndB.textContent = window.JUICE && JUICE.on ? T.sndOn : T.sndOff; }; sndLabel();
+sndB.onclick = () => { if (window.JUICE) { JUICE.toggle(); JUICE.start(); JUICE.sfx("tap"); } sndLabel(); };
+if (window.CLONE) { const st = document.getElementById("start"); st.insertBefore(CLONE.button(st, "kit"), document.getElementById("home")); CLONE.button(document.getElementById("again").parentNode, "kit"); }
+addEventListener("keydown", (e) => { keys[e.key] = true; if (e.key === " " || e.key.startsWith("Arrow")) e.preventDefault(); if (e.key === "Enter" && !running && !g) start(); });
+addEventListener("keyup", (e) => { keys[e.key] = false; });
+const press = (id, k) => { const b = document.getElementById(id); if (!b) return;
+  b.addEventListener("pointerdown", (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); k === "hold" ? (input.hold = true) : (keys[k] = true); });
+  for (const ev of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(ev, () => { k === "hold" ? (input.hold = false) : (keys[k] = false); }); };
+press("L", "L"); press("R", "R"); press("hold", "hold");
+if (window.GAEMR) { const setIn = (st, h) => { input.steer = st; input.hold = h; };
+  GAEMR.pad(document.getElementById("pad"), { onInput: setIn, labels: { v: "v| frena · firma" } }); GAEMR.listen({ id: "kit", set: setIn, onRemote: () => gmrFit() });
+  function gmrFit() { const pe = document.getElementById("pad"), H = document.documentElement, on = pe && !pe.hidden && H.dataset.gaemr !== "remote";
+    size(); const room = on ? innerHeight - 176 : innerHeight, sq = Math.max(200, Math.min(innerWidth, room));
+    VW = VH = sq; cv.width = sq * DPR; cv.height = sq * DPR; cv.style.width = cv.style.height = sq + "px"; cv.style.margin = "0 auto";
+    const strip = room - sq; H.style.setProperty("--gsq", sq + "px"); if (on && strip >= 84) H.dataset.gsq = "1"; else delete H.dataset.gsq; }
+  gmrFit(); new MutationObserver(gmrFit).observe(document.getElementById("pad"), { attributes: true, attributeFilter: ["hidden"] }); addEventListener("resize", () => setTimeout(gmrFit, 0)); }
+if (auto) start();
+</script>
+</body></html>
