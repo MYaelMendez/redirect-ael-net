@@ -82,6 +82,7 @@ const tease = Q.get("tease") || null;
 function line(w = 1.6, c = GOLD, a = 1) { cx.lineWidth = w; cx.strokeStyle = c; cx.globalAlpha = a; cx.lineCap = "round"; cx.lineJoin = "round"; }
 
 // 🛰️ el pueblo desde satélite: sat/pueblo.jpg (color) + sat/pueblo-z.png (altura) + sat/pueblo.json (de dónde salió). Hornea el tuyo con tools/hornear.py
+let calles = null; fetch("sat/calles.json").then((r) => r.json()).then((j) => (calles = j)).catch(() => {});   // 🛣️ calles de OpenStreetMap (hornear.py --osm)
 let meta = null; const T3 = TERRENO3D.create({ places: [{ id: P.id }], span: () => [0, K.L + 3000] });
 fetch("sat/pueblo.json").then((r) => r.json()).then((m) => { meta = m; const im = new Image(), zi = new Image(); let z = null;
   const add = () => { if (im.naturalWidth && z) T3.add(P.id, im, z, m.z_max_m); };
@@ -99,6 +100,12 @@ function draw(t, dt) {
   camX += (s.x * 0.8 - camX) * Math.min(1, dt * 4); T3.setCamera(s, VW, VH, camX);
   if (ready) T3.draw(cx, VW > 700 ? 0.4 : 0.5); else { cx.globalAlpha = 1; cx.fillStyle = INK; cx.fillRect(0, 0, VW, VH); }
   const H0 = T3.SHIP_H - 130, pr = (x, y, h = H0) => T3.proj(x, y, h);
+  // las calles reales, pegadas al suelo: las grandes más fuertes
+  if (calles && ready) { const y0 = s.y - T3.BACK + 150, y1 = s.y + 5200;
+    for (const big of [false, true]) { line(big ? 2 : 1, GOLD, big ? 0.75 : 0.32); cx.beginPath();
+      for (const l of calles.lines) { if (/^(primary|secondary|trunk)$/.test(l.k) !== big) continue; let st = false;
+        for (const [x, y] of l.p) { if (y < y0 || y > y1) { st = false; continue; } const p = pr(x, y, (T3.groundM(x, y) || 0) * 0.25); if (!p) { st = false; continue; } st ? cx.lineTo(p.x, p.y) : cx.moveTo(p.x, p.y); st = true; } }
+      cx.stroke(); } }
   // los bordes del vuelo
   for (const side of [-1, 1]) { line(2, GOLD, 0.7); cx.beginPath(); let st = false; for (let wy = s.y - T3.BACK + 120; wy < s.y + 8000; wy += 200) { const p = pr(side * (K.HALF + 60), wy); if (!p) continue; st ? cx.lineTo(p.x, p.y) : cx.moveTo(p.x, p.y); st = true; } cx.stroke(); }
   // las paradas: un poste, un anillo y su nombre (de lejos a cerca)
@@ -127,7 +134,7 @@ function hud() {
   cx.textAlign = "left"; cx.fillStyle = CYAN; cx.font = "700 11px ui-monospace,Menlo,monospace"; cx.fillText(P.nombre.toUpperCase(), m, ry + 18);
   if (meta) { const z = T3.ready(P.id) ? T3.groundM(s.x, s.y) : null; cx.fillStyle = CREAM; cx.font = "11px ui-monospace,Menlo,monospace";
     cx.fillText(`🛰️ ${String(meta.datetime).replace(/^\w+ /, "").slice(0, 10)} · nubes ${meta.cloud}%${z == null ? "" : " · z " + z.toLocaleString("es") + " m"}`, m, ry + 34);
-    cx.globalAlpha = 0.55; cx.font = "9px ui-monospace,Menlo,monospace"; cx.fillText("Copernicus Sentinel-2 · Copernicus DEM", m, VH - 6); cx.globalAlpha = 1; }
+    cx.globalAlpha = 0.55; cx.font = "9px ui-monospace,Menlo,monospace"; cx.fillText("Copernicus Sentinel-2 · Copernicus DEM" + (calles ? " · © OpenStreetMap" : ""), m, VH - 6); cx.globalAlpha = 1; }
   const cl = s.outcomes.filter(Boolean).length; cx.textAlign = "right"; cx.fillStyle = CREAM; cx.font = "12px ui-monospace,Menlo,monospace"; cx.fillText(`${T.level} ${s.level.toFixed(2)} · ${cl}/${s.outcomes.length} · ${T.goal}`, VW - m, ry + 18);
 }
 function frame(now) {
@@ -158,7 +165,7 @@ async function end(e) {
   const rs = pager.receipts, lastR = rs[rs.length - 1];
   document.getElementById("e1").textContent = T.e1(e.visits, e.of); document.getElementById("e2").textContent = T.e2(e.t.toFixed(1), e.lost, e.faults, e.level.toFixed(2));
   document.getElementById("rl").innerHTML = rs.map((r) => `<li>${r.uri} · ${r.tier} · ${r.name || r.town} · #${r.hash.slice(0, 8)}</li>`).join("");
-  document.getElementById("head").textContent = pager.ae + (meta ? " · " + meta.attribution : ""); document.getElementById("ver").href = pager.link(lastR);
+  document.getElementById("head").textContent = pager.ae + (meta ? " · " + meta.attribution : "") + (calles ? " · calles © OpenStreetMap contributors (ODbL)" : ""); document.getElementById("ver").href = pager.link(lastR);
   document.getElementById("end").hidden = false;
   window.__i.result = { visits: e.visits, lost: e.lost, faults: e.faults, level: e.level, receipts: rs.length, head: pager.ae };
   if (window.PASSPORT) PASSPORT.stamp("kit", { result: { visits: e.visits, of: e.of, lost: e.lost, faults: e.faults }, level: e.level, receipts: rs.length, head: pager.ae })
