@@ -19,6 +19,12 @@ ok("cuidado: ir rápido cerca de una parada con cuidado es falta",!K.PARADAS.som
 ok("visitar todo → más difícil (nivel > 1)",A.g.state.level>1,"nivel="+A.g.state.level.toFixed(2));
 ok("perder todo → más fácil (nivel < 1)",B.g.state.level<1,"nivel="+B.g.state.level.toFixed(2));
 ok("el nivel siempre entre 0.5 y 2.0",[A,B].every(x=>x.ev.filter(e=>e.level!=null).every(e=>e.level>=0.5&&e.level<=2)));
+const F=K.FANTASMA;
+ok("👻 mejor: más visitas gana; si empatan, menos segundos",F.mejor({visits:4,t:30},{visits:3,t:20})&&F.mejor({visits:4,t:20},{visits:4,t:25})&&!F.mejor({visits:4,t:26},{visits:4,t:25})&&F.mejor({visits:0,t:9},null)&&!F.mejor(null,{visits:1,t:1}));
+const hu=[];{const g=K.createGame({seed:2027});let acc=0;hu.push([0,0]);while(!g.state.done){g.step(1/60,K.autopilot(g));acc+=1/60;if(acc>=F.DT-1e-9){acc-=F.DT;hu.push([Math.round(g.state.x),Math.round(g.state.y)]);}}}
+ok("👻 la huella del mejor vuelo se puede repetir: en(t) sigue el camino",F.en(hu,0)[1]===0&&F.en(hu,hu.length*F.DT)[1]===hu[hu.length-1][1]&&F.en(hu,1)[1]>=F.en(hu,0.5)[1]);
+ok("👻 delta: adelante es negativo, atrás positivo",F.delta(hu,0.5,F.en(hu,1)[1])<0&&F.delta(hu,2,F.en(hu,1)[1])>0);
+ok("👻 el fantasma no cambia las reglas: mismo vuelo con o sin huella",JSON.stringify(A.g.snapshot())===JSON.stringify(fly({fantasma:hu},g=>K.autopilot(g)).g.snapshot()));
 const snap=JSON.stringify(A.g.snapshot());ok("repetir da lo mismo (mismo seed, mismas entradas)",snap===JSON.stringify(fly({},g=>K.autopilot(g)).g.snapshot()));
 const gf=path.join(__dirname,"golden.json"),h=crypto.createHash("sha256").update(snap).digest("hex");
 if(process.argv.includes("--write-golden"))fs.writeFileSync(gf,JSON.stringify({seed:2027,hash:h,snap:JSON.parse(snap)},null,2)+"\n");
