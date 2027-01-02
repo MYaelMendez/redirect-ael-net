@@ -234,6 +234,10 @@ function start() {
   if (!VOICES.supported()) { b.textContent = T.vo.no; b.disabled = true; b.style.opacity = .5; return; }
   b.textContent = T.vo.off;
   b.onclick = async () => { b.disabled = true; st.textContent = T.vo.load(0); const ok = await VOICES.enable((p) => { st.textContent = T.vo.load(p); }); st.textContent = ""; b.textContent = ok ? T.vo.ready : T.vo.fail; };
+  // 📏 æ TV already measured this device (tv.æl.app, recipes/medi): ?voces=modelo suggests the model, ?voces=escritas keeps written lines. A tap still decides.
+  const vz = new URLSearchParams(location.search).get("voces");
+  if (vz === "modelo") { b.textContent = EN ? "🧠 æ TV measured this phone: it can talk · tap to turn voices on" : "🧠 æ TV midió este aparato: puede hablar · tocá para encender voces"; b.style.outline = "2px solid #E8B53A"; }
+  else if (vz === "escritas") st.textContent = EN ? "📏 æ TV measured this phone: written lines fit it better" : "📏 æ TV midió este aparato: mejor con líneas escritas";
 })();
 document.getElementById("go").onclick = start;
 document.getElementById("again").onclick = () => location.reload();
