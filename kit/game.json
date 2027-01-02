@@ -2,7 +2,7 @@
   "format": "oraegn.game/0",
   "id": "kit",
   "name": "MI PUEBLO🧩",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "MIT",
   "author": "Yæl Méndez · L:// Instituto Luterano Latinoamericano",
   "kit": true,
@@ -46,18 +46,18 @@
   "proven": "only signed visits count, care rule, adaptive both ways, replay, manifest hashes",
   "not_proven": "drawing, sound, phone feel; receipts are integrity, not signatures",
   "files": {
-    "game.js": "4d59c59031386a88480492b67414a5ab43ccd4606af1c4ac402c16dbdd71bfe8",
-    "index.html": "60dde785fedb0f7cfc5d1ef77117237d9445512d95e9c8046f014b29680f47c6",
+    "game.js": "e126a82fc3cd30a45fe48a54cd0863e8534009c636b6065eb7df0c9f86672645",
+    "index.html": "e0376139f354a79db549b492206782699734bff72129794ca75bbdfaf95f7234",
     "paegr.js": "173d5cb6e620f1408a6bfb149e4420e8b76a5616691e6b9a1ef7df4ffa92b18b",
     "terreno3d.js": "4c36ae70047e13302c6c0b69c55d057809cb714dc8618617d6103eda2ffb698d",
     "sat/pueblo.jpg": "1d502b6bb9fec65a06989cb1c5c83e542a11875be6f98b6af5aa13015da24f41",
     "sat/pueblo-z.png": "be7c6405ee36d7ada9906ea84f49e364b335bf79ea4adbcbc449f441457be883",
     "sat/pueblo.json": "ce6e5db8f8140b6fba069551329f9ee8bc4cedcdd01c323e77f3a1eb469a04a9",
     "sat/calles.json": "34928787529f2aa0bdd7e44655cfa9ec48af0eebd177cfd396632717b4ce4b48",
-    "tests/test.js": "53862d399070cfbc3527082e47d196fd040a414b7a377ee4b35553fec5aa5e6d",
+    "tests/test.js": "3715936bddef87def1c6b9eb016c5ae1eac75e418811e72bc2e757f73bdebb1f",
     "tests/golden.json": "fef45ef2b2fc40a43e45e073951b366b7a39d814aea7254831e2909936fdfb47",
     "tools/hornear.py": "79c7731c912a81c1dd3a400af631dec332ba5a6a28611b93d4542995fb935388",
     "tools/manifest.js": "61124438e75e9271b96e4d5605f142900bdf49e57b5345c46a5bf4d7785a1b3b",
-    "LEEME.md": "81be51815989c762fad01e0c17ba37d9cff6679d451afcbecc632115ed273987"
+    "LEEME.md": "5a960d1e205fd7614ac47259c9eb6358afc57c7020a08afcd69c36abb10f64df"
   }
 }
