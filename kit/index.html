@@ -58,13 +58,13 @@ const T = EN ? {
   s2: "Enter each ring, slow down and hold v| to sign the visit. Only you sign.", go: "Fly", again: "Fly again", ver: "Verify last receipt",
   stop: (p) => `${p.nombre}\n${p.en}\nenter the ring, slow, hold v|`, visit: (u, n) => `${u}\nv| ${n} ✓`, lost: (n) => `No signature · ${n}`, fault: (n) => `Too fast near ${n} · slow down`,
   e1: (v, n) => `${v} of ${n} places visited`, e2: (t, l, f, lv) => `${t} s · lost ${l} · faults ${f} · level ${lv}`, e3: "Don't like it? Clone it and make it better: change the places in game.js.",
-  level: "level", goal: "goal 80%", sndOn: "🔊 Sound on", sndOff: "🔇 Sound off", start: `ORÆGN · MI PUEBLO🧩\n${P.nombre}`
+  level: "level", goal: "goal 80%", rec: (d) => `New record! ${d}`, behind: (x) => `${x} s off your record`, ghostNew: "Your best flight now flies with you as a ghost.", sndOn: "🔊 Sound on", sndOff: "🔇 Sound off", start: `ORÆGN · MI PUEBLO🧩\n${P.nombre}`
 } : {
   s1: `Vuela un platillo sobre ${P.nombre}, un pueblo real desde satélite en 3D, y visita sus lugares. Este juego es un kit: clónalo y haz el de tu pueblo.`,
   s2: "Entra en cada anillo, frena y mantén v| para firmar la visita. Solo tú firmas.", go: "Volar", again: "Volar otra vez", ver: "Verificar último recibo",
   stop: (p) => `${p.nombre}\n${p.es}\nentra al anillo, frena, mantén v|`, visit: (u, n) => `${u}\nv| ${n} ✓`, lost: (n) => `Sin firma · ${n}`, fault: (n) => `Muy rápido cerca de ${n} · despacio`,
   e1: (v, n) => `${v} de ${n} lugares visitados`, e2: (t, l, f, lv) => `${t} s · perdidos ${l} · faltas ${f} · nivel ${lv}`, e3: "¿No te gusta? Clónalo y mejóralo: cambia las paradas en game.js.",
-  level: "nivel", goal: "meta 80%", sndOn: "🔊 Sonido: sí", sndOff: "🔇 Sonido: no", start: `ORÆGN · MI PUEBLO🧩\n${P.nombre}`
+  level: "nivel", goal: "meta 80%", rec: (d) => `¡Nuevo récord! ${d}`, behind: (x) => `A ${x} s de tu récord`, ghostNew: "Tu mejor vuelo ya vuela contigo como fantasma.", sndOn: "🔊 Sonido: sí", sndOff: "🔇 Sonido: no", start: `ORÆGN · MI PUEBLO🧩\n${P.nombre}`
 };
 document.documentElement.lang = EN ? "en" : "es";
 for (const k of ["s1", "go", "ver", "again", "e3"]) document.getElementById(k).textContent = T[k];
@@ -77,6 +77,11 @@ let DPR = 1, VW = 0, VH = 0;
 function size() { DPR = Math.min(2, devicePixelRatio || 1); VW = innerWidth; VH = innerHeight; cv.width = VW * DPR; cv.height = VH * DPR; }
 addEventListener("resize", size); size();
 const pager = PAEGR.create({ space: "kit", genesis: "MI PUEBLO🧩 · GENESIS · HUMAN://ROOT · " + P.nombre, beep: !Q.has("mute") && !window.JUICE });
+// 👻 el fantasma: tu mejor vuelo, guardado solo en este teléfono (localStorage). Solo se dibuja; las reglas no lo ven.
+const FZ = K.FANTASMA, FKEY = FZ.clave(), GHOST_ON = Q.get("fantasma") !== "0";
+const ls = (() => { try { return localStorage; } catch (e) { return null; } })();
+let ghost = null; try { ghost = GHOST_ON && ls ? JSON.parse(ls.getItem(FKEY) || "null") : null; } catch (e) { ghost = null; }
+let huella = [], hacc = 0, guiado = false;
 let g = null, last = 0, input = { steer: 0, hold: false }, keys = {}, auto = Q.get("auto") === "1", running = false, flash = null, camX = 0;
 const tease = Q.get("tease") || null;
 function line(w = 1.6, c = GOLD, a = 1) { cx.lineWidth = w; cx.strokeStyle = c; cx.globalAlpha = a; cx.lineCap = "round"; cx.lineJoin = "round"; }
@@ -89,9 +94,9 @@ fetch("sat/pueblo.json").then((r) => r.json()).then((m) => { meta = m; const im 
   im.onload = add; zi.onload = () => { const c = document.createElement("canvas"); c.width = zi.width; c.height = zi.height; const x = c.getContext("2d"); x.drawImage(zi, 0, 0); z = { d: x.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height }; add(); };
   im.src = "sat/pueblo.jpg"; zi.src = "sat/pueblo-z.png"; }).catch(() => {});
 
-function saucer(x, y, k, col, t, tilt) { const bob = RM ? 0 : Math.sin(t / 260) * 2; cx.save(); cx.translate(x, y); cx.rotate(tilt || 0); cx.translate(-x, -y);
-  line(2, col, 1); cx.beginPath(); cx.ellipse(x, y + bob, 32 * k, 9 * k, 0, 0, 7); cx.stroke(); cx.beginPath(); cx.ellipse(x, y - 4 * k + bob, 15 * k, 13 * k, 0, Math.PI, 0); cx.stroke();
-  const hy = y - 9 * k + bob; cx.globalAlpha = 1; cx.fillStyle = JADE; cx.beginPath(); cx.arc(x, hy, 6 * k, 0, 7); cx.fill(); cx.fillStyle = INK; cx.fillRect(x - 4.5 * k, hy - 2.5 * k, 9 * k, 4 * k);
+function saucer(x, y, k, col, t, tilt, al = 1) { const bob = RM ? 0 : Math.sin(t / 260) * 2; cx.save(); cx.translate(x, y); cx.rotate(tilt || 0); cx.translate(-x, -y);
+  line(2, col, al); cx.beginPath(); cx.ellipse(x, y + bob, 32 * k, 9 * k, 0, 0, 7); cx.stroke(); cx.beginPath(); cx.ellipse(x, y - 4 * k + bob, 15 * k, 13 * k, 0, Math.PI, 0); cx.stroke();
+  const hy = y - 9 * k + bob; cx.globalAlpha = al; cx.fillStyle = JADE; cx.beginPath(); cx.arc(x, hy, 6 * k, 0, 7); cx.fill(); cx.fillStyle = INK; cx.fillRect(x - 4.5 * k, hy - 2.5 * k, 9 * k, 4 * k);
   for (let i = -1; i <= 1; i++) { cx.fillStyle = (Math.floor(t / 300) + i) % 3 === 0 && !RM ? CREAM : col; cx.beginPath(); cx.arc(x + i * 16 * k, y + 3 * k + bob, 2.6 * k, 0, 7); cx.fill(); }
   cx.restore(); }
 
@@ -119,7 +124,9 @@ function draw(t, dt) {
     cx.globalAlpha = fade; cx.fillStyle = col; cx.textAlign = "center"; cx.font = "700 " + Math.max(10, Math.round(Math.max(14, VW * 0.042) * Math.min(1.3, top.k * 1.1))) + "px ui-monospace,Menlo,monospace";
     cx.fillText((q.visited ? "✓ " : "") + q.nombre, top.x, top.y - 8); }
   // tu platillo
-  const me = pr(s.x, s.y, T3.SHIP_H), k = VW / 1900 * 3;
+  const k = VW / 1900 * 3;
+  if (ghost) { const gp = FZ.en(ghost.huella, s.t), gq = gp && pr(gp[0], gp[1], T3.SHIP_H); if (gq && gq.d > 60) { const gk = k * Math.min(1.4, Math.max(0.35, T3.proj(s.x, s.y, T3.SHIP_H).d / gq.d)); saucer(gq.x, gq.y, gk, CYAN, t, 0, 0.45); cx.globalAlpha = 0.6; cx.fillStyle = CYAN; cx.textAlign = "center"; cx.font = "600 12px ui-monospace,Menlo,monospace"; cx.fillText("👻", gq.x, gq.y - 22 * gk); } }
+  const me = pr(s.x, s.y, T3.SHIP_H);
   if (me) { if (s.hold > 0) { const p = Math.min(1, s.hold / K.HOLD); cx.globalAlpha = 0.15 + p * 0.35; cx.fillStyle = GOLD; cx.beginPath(); cx.moveTo(me.x - 10 * k, me.y - 8 * k); cx.lineTo(me.x + 10 * k, me.y - 8 * k); cx.lineTo(me.x + 24 * k, me.y - 60 * k); cx.lineTo(me.x - 24 * k, me.y - 60 * k); cx.fill(); }
     saucer(me.x, me.y, k, g.__hold ? RED : GOLD, t, RM ? 0 : Math.max(-0.35, Math.min(0.35, s.vx * 0.0008)));
     if (flash && t - flash.t < 900) { const a2 = 1 - (t - flash.t) / 900; line(3, flash.ok ? GREEN : RED, a2); cx.beginPath(); cx.arc(me.x, me.y, 30 * k + (1 - a2) * 60, 0, 7); cx.stroke(); } }
@@ -136,13 +143,16 @@ function hud() {
     cx.fillText(`🛰️ ${String(meta.datetime).replace(/^\w+ /, "").slice(0, 10)} · nubes ${meta.cloud}%${z == null ? "" : " · z " + z.toLocaleString("es") + " m"}`, m, ry + 34);
     cx.globalAlpha = 0.55; cx.font = "9px ui-monospace,Menlo,monospace"; cx.fillText("Copernicus Sentinel-2 · Copernicus DEM" + (calles ? " · © OpenStreetMap" : ""), m, VH - 6); cx.globalAlpha = 1; }
   const cl = s.outcomes.filter(Boolean).length; cx.textAlign = "right"; cx.fillStyle = CREAM; cx.font = "12px ui-monospace,Menlo,monospace"; cx.fillText(`${T.level} ${s.level.toFixed(2)} · ${cl}/${s.outcomes.length} · ${T.goal}`, VW - m, ry + 18);
+  if (ghost) { const d = FZ.delta(ghost.huella, s.t, s.y); cx.font = "700 13px ui-monospace,Menlo,monospace"; cx.fillStyle = d == null ? CYAN : d <= 0 ? GREEN : RED;
+    cx.fillText(`👻 ${ghost.t.toFixed(1)} s` + (d == null ? "" : ` · ${d <= 0 ? "−" : "+"}${Math.abs(d).toFixed(1)} s`), VW - m, ry + 36); }
 }
 function frame(now) {
   if (!running) return;
   const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
   let inp = auto ? K.autopilot(g) : { steer: (keys.ArrowRight || keys.R ? 1 : 0) - (keys.ArrowLeft || keys.L ? 1 : 0) + input.steer, hold: input.hold || !!keys[" "] || !!keys.ArrowDown };
-  if (window.GUIA) inp = GUIA.input(inp, () => K.autopilot(g), dt);
+  const mine = inp; if (window.GUIA) inp = GUIA.input(inp, () => K.autopilot(g), dt); if (auto || (inp.steer || 0) !== (mine.steer || 0) || !!inp.hold !== !!mine.hold) guiado = true;
   g.__hold = inp.hold; const hb = document.getElementById("hold"); if (hb) hb.classList.toggle("on", !!inp.hold);
+  hacc += dt; if (hacc >= FZ.DT) { hacc -= FZ.DT; huella.push([Math.round(g.state.x), Math.round(g.state.y)]); }
   let signP = 0; for (const e of g.step(dt, inp)) { if (window.GUIA) GUIA.event(e); if (e.type === "sign") signP = e.p; onEvent(e, now); }
   const J = window.JUICE, s = g.state; if (J) { J.hold(signP); J.tension(s.at != null ? 1 : 0.2); }
   const [ox, oy] = J ? J.fx.offset(dt) : [0, 0]; cx.setTransform(DPR, 0, 0, DPR, ox * DPR, oy * DPR); draw(now, dt); if (J) J.fx.draw(cx, dt);
@@ -163,7 +173,12 @@ async function end(e) {
   running = false; document.getElementById("pad").hidden = true; pager.clear(); if (window.JUICE) setTimeout(() => JUICE.stop(), 1800);
   await pager.receipt({ tier: "æ1", arrive: P.id, town: P.nombre, seconds: e.t, visits: e.visits, lost: e.lost, faults: e.faults, level: +e.level.toFixed(2) });
   const rs = pager.receipts, lastR = rs[rs.length - 1];
+  const run = { visits: e.visits, t: +e.t.toFixed(2), huella, at: new Date().toISOString() }; let rec = "";
+  if (!guiado && GHOST_ON && ls && FZ.mejor(run, ghost)) { try { ls.setItem(FKEY, JSON.stringify(run)); rec = T.rec(ghost ? `${ghost.t.toFixed(1)} → ${run.t.toFixed(1)} s` : T.ghostNew); } catch (err) {} }
+  else if (ghost && !guiado) rec = run.visits < ghost.visits ? T.behind("—").replace("— s", `${ghost.visits - run.visits} ✓`) : T.behind((run.t - ghost.t).toFixed(1));
+  window.__i.ghost = { saved: !!rec && rec.startsWith(T.rec("").slice(0, 5)), guiado, points: huella.length };
   document.getElementById("e1").textContent = T.e1(e.visits, e.of); document.getElementById("e2").textContent = T.e2(e.t.toFixed(1), e.lost, e.faults, e.level.toFixed(2));
+  if (rec) document.getElementById("e3").textContent = rec + " · " + T.e3;
   document.getElementById("rl").innerHTML = rs.map((r) => `<li>${r.uri} · ${r.tier} · ${r.name || r.town} · #${r.hash.slice(0, 8)}</li>`).join("");
   document.getElementById("head").textContent = pager.ae + (meta ? " · " + meta.attribution : "") + (calles ? " · calles © OpenStreetMap contributors (ODbL)" : ""); document.getElementById("ver").href = pager.link(lastR);
   document.getElementById("end").hidden = false;
